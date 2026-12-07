@@ -15,6 +15,13 @@ Verified preparation
   Console says Available to internal testers. Production remains inactive.
   DO NOT PROMOTE 218798067: phone testing found the R8 SecureStorage regression
   described below. A corrected candidate must replace it before further acceptance.
+- Corrected local candidate 218799380 was built from clean source commit
+  3a967d524121753663f0b16e2125bb370d4ab47c. It passes all 12 native-library and
+  84 generated APK checks plus three actual DEX SecureStorage field checks.
+  Its uncompressed DEX is 7,950,568 bytes. Matching source, mapping and reports
+  are in publish/google-play/1.0.0-218799380 in the main checkout. Internal upload
+  approval has been requested; it is not yet published or accepted on the phone.
+  AAB SHA-256: 9826f5618c2e2793dc01fe70b11c19fde738f38fa7a3fc99a46cdedbdc1b1cbf
 - Privacy, terms and support pages returned HTTP 200; privacy includes the
   google-drive and controls anchors used by the app.
 - Focused integrated app checks: 84 passed. Publishing checks: 25 passed.
@@ -64,8 +71,14 @@ Verified preparation
   access. It was uninstalled after collecting results. Ten validator tests pass,
   and the new validator rejects the exact faulty 218798067 bundle. This is focused
   evidence only; the corrected Aurora Play package still needs acceptance.
-- GitHub Tests run 47788015936 for binary source 290fae3 was still in progress
-  when publication was verified; check its final result before promoting.
+- GitHub Tests run 47788015936 passed core/presentation tests, licensing, legacy
+  compatibility and release notes, but failed browser tests. All 18 failing traces
+  requested /_framework/dotnet-browser-tools/hot-reload-settings.json and got 404;
+  four also timed out waiting for network idle. Browser automation now disables
+  unused SDK hot-reload tooling through EnableHotReloadInRuntimeConfigDevFile=false.
+  The affected local browser suite passes: 19 passed, five intentional skips.
+  Confirm the latest GitHub run before promotion. This browser-test configuration
+  change does not alter the corrected Android candidate's binary inputs.
 - Play pre-launch report has no results yet. Older-build Console notices include
   DEX optimization (addressed by R8) and edge-to-edge/deprecated API findings
   (still require review). Missing native debug symbols remain a diagnostic warning.
