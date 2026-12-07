@@ -36,6 +36,87 @@ public sealed class SavedWeaponProficiencyUsageTests
         SavedWeaponProficiencyUsage.FindUnused(build,
             CharacterLoadValidation.FindMissing(build, ["PALADIN", Group]), Catalog(additions));
 
+    private static XElement Pruned(XElement build, params ElementBase[] additions)
+    {
+        var character = new XElement("character", new XElement(build));
+        SavedWeaponProficiencyUsage.RemoveUnused(character, Catalog(additions));
+        return character.Element("build")!;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SavingOmitsUnusedLeavesFromTreeAndSummaryWithOrWithoutInstalledContent(bool installed)
+    {
+        var build = Build();
+        var rewritten = Pruned(build, installed ? [Definition(Katana, "Proficiency")] : []);
+        rewritten.Descendants("element").Should().NotContain(n => (string?)n.Attribute("id") == Katana);
+        rewritten.Descendants("element").Should().Contain(n => (string?)n.Attribute("id") == Group);
+        ((int)rewritten.Element("sum")!.Attribute("element-count")!).Should().Be(0);
+        build.Element("sum")!.Elements().Should().ContainSingle("only the output is pruned");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("<equipped location='Primary Hand'>true</equipped>")]
+    [InlineData("<storage><location>Chest</location></storage>")]
+    public void SavingRetainsProficiencyForOwnedWeapons(string state)
+    {
+        var build = Build($"<item id='WEAPON'>{state}</item>");
+        var rewritten = Pruned(build, Definition(Katana, "Proficiency"), Definition("WEAPON", "Weapon",
+            $"<setters><set name='proficiency'>{Katana}</set></setters>"));
+        XNode.DeepEquals(build, rewritten).Should().BeTrue();
+    }
+
+    [Fact]
+    public void SavingPreservesExplicitChoicesUnknownConsumersAndBehavioralProficiencies()
+    {
+        foreach (var build in new[] {
+            Build(features: $"<element type='Proficiency' registered='{Katana}'/>"),
+            Build(features: $"<element type='Proficiency' id='{Katana}'/>"),
+            Build("<item id='UNAVAILABLE_WEAPON'/>"),
+            Build(features: "<element type='Feat' registered='UNKNOWN_FEATURE'/>") })
+            XNode.DeepEquals(build, Pruned(build, Definition(Katana, "Proficiency"))).Should().BeTrue();
+
+        var behavioral = Definition(Katana, "Proficiency", "<rules><stat name='bonus' value='1'/></rules>");
+        XNode.DeepEquals(Build(), Pruned(Build(), behavioral)).Should().BeTrue();
+        var summaryOnly = Build();
+        summaryOnly.Element("elements")!.RemoveNodes();
+        XNode.DeepEquals(summaryOnly, Pruned(summaryOnly, Definition(Katana, "Proficiency"))).Should().BeTrue();
+    }
+
+    [Fact]
+    public void SavingFollowsDependenciesThroughRetainedProficienciesAndAliases()
+    {
+        const string second = "SECOND_PROFICIENCY";
+        var build = Build("<item id='WEAPON'/>");
+        build.Element("elements")!.Descendants("element").Single(n => (string?)n.Attribute("id") == Group)
+            .Add(new XElement("element", new XAttribute("type", "Proficiency"), new XAttribute("id", second)));
+        build.Element("sum")!.Add(new XElement("element", new XAttribute("type", "Proficiency"), new XAttribute("id", second)));
+        var first = Definition(Katana, "Proficiency", $"<requirements>{second}</requirements>");
+        XNode.DeepEquals(build, Pruned(build, first, Definition(second, "Proficiency"), Definition("WEAPON", "Weapon",
+            $"<setters><set name='proficiency'>{Katana}</set></setters>"))).Should().BeTrue();
+
+        using var aliases = ElementIdAliases.BeginScope();
+        ElementIdAliases.Set([new(Katana, "RENAMED")]);
+        build = Build("<item id='WEAPON'/>");
+        XNode.DeepEquals(build, Pruned(build, Definition("RENAMED", "Proficiency"), Definition("WEAPON", "Weapon",
+            "<setters><set name='proficiency'>RENAMED</set></setters>"))).Should().BeTrue();
+    }
+
+    [Fact]
+    public void SavingRetainsDependenciesFromClientExtensionsAndSummaryOnlyFeatures()
+    {
+        var character = new XElement("character", Build(), XElement.Parse("<custom-features><feature id='FEATURE'/></custom-features>"));
+        var feature = Definition("FEATURE", body: $"<requirements>{Katana}</requirements>");
+        var before = new XElement(character);
+        SavedWeaponProficiencyUsage.RemoveUnused(character, Catalog(Definition(Katana, "Proficiency"), feature));
+        XNode.DeepEquals(character, before).Should().BeTrue();
+        var build = Build();
+        build.Element("sum")!.Add(new XElement("element", new XAttribute("type", "Feat"), new XAttribute("id", "FEATURE")));
+        XNode.DeepEquals(build, Pruned(build, Definition(Katana, "Proficiency"), feature)).Should().BeTrue();
+    }
+
     [Fact]
     public void ExtraInheritedWeaponProficiencyDoesNotMatterForOrdinaryEquipment()
     {
@@ -132,7 +213,7 @@ public sealed class SavedWeaponProficiencyUsageTests
     }
 
     [Fact]
-    public void UnusedReferencesSurviveSavingAndBecomeRequiredWhenAWeaponIsAdded()
+    public void RecoveryMergeKeepsReferencesUntilSavingChecksCurrentUsage()
     {
         var saved = Build();
         var ignored = Unused(saved);
@@ -143,17 +224,21 @@ public sealed class SavedWeaponProficiencyUsageTests
         recovery.MergeInto(rewritten, ["PALADIN", Group]);
         rewritten.Element("sum")!.Elements().Should().ContainSingle();
         Unused(rewritten).Should().Equal(Katana);
+        Pruned(rewritten).Element("sum")!.Elements().Should().BeEmpty();
         rewritten.Element("equipment")!.Add(XElement.Parse("<item id='WEAPON'/>"));
-        Unused(rewritten, Definition("WEAPON", "Weapon",
-            $"<setters><set name='proficiency'>{Katana}</set></setters>")).Should().BeEmpty();
+        var weapon = Definition("WEAPON", "Weapon", $"<setters><set name='proficiency'>{Katana}</set></setters>");
+        Unused(rewritten, weapon).Should().BeEmpty();
+        Pruned(rewritten, weapon).Element("sum")!.Elements().Should().ContainSingle();
     }
 
     [Fact]
-    public async Task PaladinLoadAndSerializationRetainUnusedReferencesWithoutPartialLoad()
+    public async Task PaladinSaveAndSnapshotsOmitUnusedReferencesWithoutChangingRuntimeProficiencies()
     {
         await ContentFixture.EnsureAvailableAsync();
         ContentFixture.SkipIfUnavailable();
         const string extra = "ID_TEST_UNUSED_WEAPON_PROFICIENCY";
+        const string lance = "ID_PROFICIENCY_WEAPON_PROFICIENCY_LANCE";
+        const string greatsword = "ID_PROFICIENCY_WEAPON_PROFICIENCY_GREATSWORD";
         DataManager.Current.ElementsCollection.Should().NotContain(e => e.Id == extra);
         // This fixture also references optional race/background books. Start with the
         // reconstructed Paladin so this regression needs only the bundled test catalog.
@@ -162,6 +247,9 @@ public sealed class SavedWeaponProficiencyUsageTests
         var document = XDocument.Parse(Encoding.UTF8.GetString(
             new CharacterFile(path).SerializeCharacter(CharacterManager.Current.Character)).TrimStart('\uFEFF'));
         var build = document.Root!.Element("build")!;
+        CharacterManager.Current.GetElements().Should().Contain(e => e.Id == lance);
+        build.Descendants("element").Should().NotContain(n => (string?)n.Attribute("id") == lance);
+        build.Element("sum")!.Elements().Should().Contain(n => (string?)n.Attribute("id") == greatsword);
         build.Element("elements")!.Descendants("element").First(n => (string?)n.Attribute("id") == Group)
             .Add(new XElement("element", new XAttribute("type", "Proficiency"), new XAttribute("id", extra),
                 new XAttribute("name", "Weapon Proficiency (Extra test weapon)")));
@@ -172,11 +260,41 @@ public sealed class SavedWeaponProficiencyUsageTests
             var file = new CharacterFile(path);
             var loaded = await file.Load();
             loaded.Success.Should().BeTrue(loaded.Message);
+            var runtimeIds = CharacterManager.Current.GetElements().Select(e => e.Id).ToArray();
             var rewritten = XDocument.Parse(Encoding.UTF8.GetString(file.SerializeCharacter(CharacterManager.Current.Character)).TrimStart('\uFEFF'));
-            rewritten.Root!.Element("build")!.Element("sum")!.Elements("element")
-                .Count(n => (string?)n.Attribute("id") == extra).Should().Be(1);
+            var rewrittenBuild = rewritten.Root!.Element("build")!;
+            rewrittenBuild.Descendants("element").Should().NotContain(n =>
+                (string?)n.Attribute("id") == extra || (string?)n.Attribute("id") == lance);
+            var summary = rewrittenBuild.Element("sum")!;
+            ((int)summary.Attribute("element-count")!).Should().Be(summary.Elements("element").Count());
+            file.Save(CharacterManager.Current.Character).Should().BeTrue();
+            XNode.DeepEquals(XDocument.Load(path).Root!.Element("build"), rewrittenBuild).Should().BeTrue();
+            CharacterManager.Current.GetElements().Select(e => e.Id).Should().Equal(runtimeIds);
+            var reloaded = new CharacterFile(path);
+            (await reloaded.Load()).Success.Should().BeTrue();
+            CharacterManager.Current.GetElements().Should().Contain(e => e.Id == lance,
+                "the broad group restores available proficiencies even when they were not saved");
+
+            // Adding a weapon after a pruned save makes its inherited proficiency worth saving.
+            rewrittenBuild.Element("equipment")!.Add(XElement.Parse(
+                "<item identifier='test-lance' name='Lance' id='ID_WOTC_PHB_WEAPON_LANCE'/>"));
             rewritten.Save(path);
-            (await new CharacterFile(path).Load()).Success.Should().BeTrue();
+            reloaded = new CharacterFile(path);
+            (await reloaded.Load()).Success.Should().BeTrue();
+            var withWeapon = XDocument.Parse(Encoding.UTF8.GetString(reloaded.SerializeCharacter(CharacterManager.Current.Character)).TrimStart('\uFEFF'));
+            withWeapon.Root!.Element("build")!.Element("sum")!.Elements().Should().Contain(n => (string?)n.Attribute("id") == lance);
+
+            // Client additions run before pruning, including newly written extension state.
+            var withExtension = XDocument.Parse(Encoding.UTF8.GetString(reloaded.SerializeCharacter(CharacterManager.Current.Character, xml =>
+            {
+                var extension = xml.CreateElement("custom-features");
+                var feature = xml.CreateElement("feature");
+                feature.SetAttribute("id", "ID_PROFICIENCY_WEAPON_PROFICIENCY_FLAIL");
+                extension.AppendChild(feature);
+                xml.DocumentElement!.AppendChild(extension);
+            })).TrimStart('\uFEFF'));
+            withExtension.Root!.Element("build")!.Element("sum")!.Elements().Should().Contain(n =>
+                (string?)n.Attribute("id") == "ID_PROFICIENCY_WEAPON_PROFICIENCY_FLAIL");
         }
         finally
         {

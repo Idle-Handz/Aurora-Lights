@@ -86,10 +86,11 @@ Verified preparation
   22 weapon proficiencies inherited from broad weapon groups; none of its items
   needs those proficiencies. Their supplemental content is absent on the phone.
 - Shared character-load code now omits unused inherited weapon proficiencies
-  from missing-content warnings and retry waits, while preserving their saved
-  references for other devices. Explicit choices and dependencies from items or
-  other saved elements still warn; unknown consumers remain conservative.
-  The 56 focused validation, diagnostics, preservation and load/save/reload tests
+  from missing-content warnings and retry waits. Saving and tab snapshots now
+  remove these unused entries after recovery/client data is merged. Broad groups,
+  explicit choices, and dependencies from items or other features stay saved;
+  unknown consumers remain conservative. In-memory expansion is unchanged.
+  The 70 focused validation, diagnostics, preservation and load/save/reload tests
   pass. This change is NOT in installed Play build 218799380. Build and validate
   a new internal candidate, then repeat this character's load and the complete
   cross-save/session-data round trip before promotion.

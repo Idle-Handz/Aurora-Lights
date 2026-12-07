@@ -348,6 +348,7 @@ public class CharacterFile : ObservableObject
         this.EnsureNoExternalFileChanges();
         BuildDocument(character);
         updateDocument?.Invoke(this._document);
+        OmitUnusedWeaponProficiencies();
         CharacterFileIo.SaveXmlDocumentAtomic(this._filepath, this._document);
         this.RefreshKnownDiskStamp();
         return true;
@@ -364,6 +365,7 @@ public class CharacterFile : ObservableObject
     {
         BuildDocument(character);
         updateDocument?.Invoke(this._document);
+        OmitUnusedWeaponProficiencies();
         using var ms = new MemoryStream();
         using (XmlTextWriter w = new XmlTextWriter(ms, Encoding.UTF8))
         {
@@ -373,6 +375,19 @@ public class CharacterFile : ObservableObject
             this._document.Save((XmlWriter)w);
         }
         return ms.ToArray();
+    }
+
+    private void OmitUnusedWeaponProficiencies()
+    {
+        // Include client extension dependencies, but avoid copying the portrait/display payload.
+        var serialized = new System.Xml.Linq.XElement("character", this._document.DocumentElement.ChildNodes
+            .OfType<XmlElement>().Where(n => n.Name != "information" && n.Name != "display-properties" && n.Name != "sources")
+            .Select(n => System.Xml.Linq.XElement.Parse(n.OuterXml)));
+        if (!SavedWeaponProficiencyUsage.RemoveUnused(serialized, DataManager.Current.ElementsCollection)) return;
+        var build = new XmlDocument();
+        build.LoadXml(serialized.Element("build").ToString());
+        this._document.DocumentElement.ReplaceChild(this._document.ImportNode(build.DocumentElement, true),
+            this._document.DocumentElement["build"]);
     }
 
     private void BuildDocument(Character character)
