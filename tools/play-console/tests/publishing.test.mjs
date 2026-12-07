@@ -151,5 +151,9 @@ test('requires positive signature verification even when Java exits zero', () =>
 test('rejects source that silently ignores the Play distribution switch', () => {
   assert.throws(() => requirePlayConfiguration({ DefineConstants: 'TRACE;ANDROID', AndroidPackageFormats: 'aab' }), /Play-managed updates/);
   assert.throws(() => requirePlayConfiguration({ DefineConstants: 'TRACE;AURORA_GOOGLE_PLAY', AndroidPackageFormats: 'apk' }), /AAB packaging/);
-  assert.doesNotThrow(() => requirePlayConfiguration({ DefineConstants: 'TRACE;AURORA_GOOGLE_PLAY;ANDROID', AndroidPackageFormats: 'aab' }));
+  const configured = { DefineConstants: 'TRACE;AURORA_GOOGLE_PLAY;ANDROID', AndroidPackageFormats: 'aab',
+    AndroidLinkTool: 'r8', AndroidR8ObfuscationMode: 'private-members' };
+  assert.doesNotThrow(() => requirePlayConfiguration(configured));
+  assert.throws(() => requirePlayConfiguration({ ...configured, AndroidLinkTool: '' }), /R8 optimization/);
+  assert.throws(() => requirePlayConfiguration({ ...configured, AndroidR8ObfuscationMode: 'disabled' }), /obfuscation/);
 });

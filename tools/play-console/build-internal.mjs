@@ -26,6 +26,8 @@ export function requirePlayConfiguration(properties) {
   const constants = (properties?.DefineConstants || '').split(';');
   if (!constants.includes('AURORA_GOOGLE_PLAY') || properties.AndroidPackageFormats !== 'aab')
     throw new Error('Selected source must support AuroraGooglePlayBuild: Play-managed updates and AAB packaging are required.');
+  if (properties.AndroidLinkTool !== 'r8' || properties.AndroidR8ObfuscationMode !== 'private-members')
+    throw new Error('Selected Play source must enable R8 optimization and private-member obfuscation.');
 }
 
 export async function buildInternal(env = process.env) {
@@ -47,7 +49,7 @@ export async function buildInternal(env = process.env) {
   const playProperties = ['-p:AuroraGooglePlayBuild=true', '-p:TargetFramework=net10.0-android',
     '-p:RuntimeIdentifier=android-arm64', '-p:Configuration=Release'];
   const evaluated = JSON.parse(run('dotnet', ['msbuild', project, '-nologo', ...playProperties,
-    '-getProperty:DefineConstants,AndroidPackageFormats'], true));
+    '-getProperty:DefineConstants,AndroidPackageFormats,AndroidLinkTool,AndroidR8ObfuscationMode'], true));
   requirePlayConfiguration(evaluated.Properties);
   for (const key of ['ANDROID_UPLOAD_KEYSTORE_BASE64', 'ANDROID_UPLOAD_KEY_ALIAS', 'ANDROID_UPLOAD_KEY_PASSWORD', 'ANDROID_UPLOAD_STORE_PASSWORD'])
     if (!env[key]) throw new Error('Missing environment secret ' + key + '.');

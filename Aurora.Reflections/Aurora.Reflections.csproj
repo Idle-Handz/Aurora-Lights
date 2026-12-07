@@ -52,6 +52,10 @@
   <PropertyGroup Condition="'$(AuroraGooglePlayBuild)' == 'true' AND $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <AndroidPackageFormats>aab</AndroidPackageFormats>
     <AndroidBundleConfigurationFile>$(MSBuildProjectDirectory)/Platforms/Android/GooglePlayBundleConfig.json</AndroidBundleConfigurationFile>
+    <!-- .NET for Android 36.1.118+ preserves JNI-visible names while allowing
+         R8 to optimize and rename private/package-private Java members. -->
+    <AndroidLinkTool>r8</AndroidLinkTool>
+    <AndroidR8ObfuscationMode>private-members</AndroidR8ObfuscationMode>
     <DefineConstants>$(DefineConstants);AURORA_GOOGLE_PLAY</DefineConstants>
     <WarningsAsErrors>$(WarningsAsErrors);XA0141</WarningsAsErrors>
   </PropertyGroup>

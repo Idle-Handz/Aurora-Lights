@@ -58,6 +58,13 @@ Prerequisites: .NET 10 with MAUI Android support, Android SDK platform 36+ and
 build-tools 35+, JDK 21, Python 3.10+, and PowerShell. The script uses bundletool
 from the installed .NET Android workload.
 
+Use .NET for Android 36.1.118 or later. Play builds enable R8 with
+`AndroidR8ObfuscationMode=private-members`, preserving JNI-visible Java names.
+The validator requires the packaged R8 metadata and deobfuscation map. Verify
+the optimized build on-device, especially Google authorization, document pickers
+and WebView startup, and review the resulting optimization percentages in Play.
+See [Microsoft's R8 guidance](https://learn.microsoft.com/en-us/dotnet/maui/android/deployment/publish-google-play#google-play-code-optimization-requirements).
+
 Supply the existing signing passwords through `ANDROID_SIGNING_STORE_PASSWORD`
 and `ANDROID_SIGNING_KEY_PASSWORD` in the process environment, then run:
 

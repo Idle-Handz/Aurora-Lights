@@ -108,6 +108,15 @@ def main():
             "The bundle must request 16 KB native-library ZIP alignment")
 
     with zipfile.ZipFile(bundle) as archive:
+        names = archive.namelist()
+        dex_bytes = sum(archive.getinfo(name).file_size for name in names
+                        if re.fullmatch(r"base/dex/classes\d*\.dex", name))
+        r8_metadata = "BUNDLE-METADATA/com.android.tools/r8.json"
+        mapping = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
+        require(r8_metadata in names and mapping in names,
+                "Play builds require R8 metadata and the deobfuscation map; use .NET for Android 36.1.118+")
+        require(archive.getinfo(mapping).file_size > 0, "R8 deobfuscation map is empty")
+        json.loads(archive.read(r8_metadata))
         libraries = [n for n in archive.namelist() if re.match(r"base/lib/[^/]+/[^/]+\.so$", n)]
         abis = sorted({n.split("/")[2] for n in libraries})
         require(abis == ["arm64-v8a"], f"Expected ARM64 phone bundle, found {abis}")
@@ -166,6 +175,9 @@ def main():
         "uploadCertificateSha1": sha1_match[1],
         "uploadCertificateSha256": sha256_match[1],
         "permissions": permissions,
+        "dexUncompressedBytes": dex_bytes,
+        "r8MetadataIncluded": True,
+        "deobfuscationMapIncluded": True,
         "nativeLibrariesChecked": len(libraries),
         "nativeElfAlignment": "16 KB LOAD alignment and RELRO/writable-data separation passed",
         "generatedApksChecked": len(apk_names),
