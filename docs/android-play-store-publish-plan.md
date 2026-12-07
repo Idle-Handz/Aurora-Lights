@@ -116,6 +116,18 @@ java -jar <bundletool.jar> install-apks --apks=<output>/play-device-test.apks
 
 ## Runtime acceptance before broader release
 
+The December 7 readiness branch combines the newer Drive/import/mobile fixes,
+the Play distribution switch, and the internal publishing workflow. Use
+`feature_android-google-play` (or its reviewed commit) for both local and hosted
+Play builds. Do not publish an ordinary APK configuration merely repackaged as
+an AAB. The workflow checks the evaluated `AURORA_GOOGLE_PLAY` constant before
+signing and verifies native ELF and generated APK alignment afterward.
+
+On December 7, the read-only Google API reported `1.0.0-internal.5`, version code
+`216208614`, as PUBLISHED on internal. This establishes release state, not device
+acceptance. See [public release handoff](handoffs/google-play-public-release.txt)
+for the outstanding owner and device checks and draft listing/reviewer text.
+
 - Cold start, content setup/refresh, opening a character, and responsive loading.
 - Local save/load and session data, file picker/import, export and PDF generation.
 - Drive notice and policy links before consent; connect with a non-test Google

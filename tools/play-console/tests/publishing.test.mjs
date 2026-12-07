@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { publishInternal, sha256File, PACKAGE } from '../publish-internal.mjs';
-import { fingerprint, versionCode, requireVerifiedSignature } from '../build-internal.mjs';
+import { fingerprint, versionCode, requireVerifiedSignature, requirePlayConfiguration } from '../build-internal.mjs';
 
 async function fixture(run) {
   const dir = await mkdtemp(join(tmpdir(), 'aurora-publish-test-'));
@@ -146,4 +146,10 @@ test('normalizes certificates and uses the shared monotonic version sequence', (
 test('requires positive signature verification even when Java exits zero', () => {
   assert.throws(() => requireVerifiedSignature('no manifest.\njar is unsigned.\n'), /signature/);
   assert.doesNotThrow(() => requireVerifiedSignature('\njar verified.\n\nWarning: no timestamp\n'));
+});
+
+test('rejects source that silently ignores the Play distribution switch', () => {
+  assert.throws(() => requirePlayConfiguration({ DefineConstants: 'TRACE;ANDROID', AndroidPackageFormats: 'aab' }), /Play-managed updates/);
+  assert.throws(() => requirePlayConfiguration({ DefineConstants: 'TRACE;AURORA_GOOGLE_PLAY', AndroidPackageFormats: 'apk' }), /AAB packaging/);
+  assert.doesNotThrow(() => requirePlayConfiguration({ DefineConstants: 'TRACE;AURORA_GOOGLE_PLAY;ANDROID', AndroidPackageFormats: 'aab' }));
 });

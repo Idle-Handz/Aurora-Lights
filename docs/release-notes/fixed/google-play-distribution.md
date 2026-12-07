@@ -1,0 +1,1 @@
+Google Play builds now consistently use store-managed app updates, including builds from the publishing workflow. Publishing rejects source without the Play configuration and validates native libraries and generated APK alignment before upload.

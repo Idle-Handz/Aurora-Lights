@@ -1,0 +1,98 @@
+Aurora: Reflections - Google Play public release handoff
+Prepared December 7, 2026
+
+Release boundary
+Use a reviewed commit from feature_android-google-play. It integrates current
+release-preparation fixes and forces Play-managed app updates. Build 1.0.0 as a
+candidate, distribute that exact bundle to internal testers, then promote it only
+after acceptance. Do not substitute an ordinary APK build or an older source ZIP.
+The existing internal publisher is restricted to internal; it never promotes to
+production. Production submission remains a separate owner action.
+
+Verified preparation
+- Read-only Play API: internal.5 / 216208614 is PUBLISHED as of December 7.
+- Privacy, terms and support pages returned HTTP 200; privacy includes the
+  google-drive and controls anchors used by the app.
+- Focused integrated app checks: 84 passed. Publishing checks: 25 passed.
+- Bundle-validator checks: 5 passed. Licensing checks: 16 passed.
+- Installed .NET SDK 10.0.404 resolves ILLink.Tasks 10.0.15. Its Microsoft nuspec
+  declares MIT; its third-party notice is byte-identical to the reviewed notice.
+- Final signed artifact/package results belong beside the bundle, not here.
+
+Required acceptance on the candidate, installed from the internal Play track
+[ ] Record installed version/code and confirm its installer is Google Play.
+[ ] Fresh install: start offline, create/save/reopen a character, then set up
+    content online. Check missing-content messages and loading responsiveness.
+[ ] Upgrade internal.5: preserve local characters, settings and session data.
+[ ] Settings > Updates shows Open Google Play; no GitHub app-update offer.
+[ ] Connect Drive with a normal account. Verify the Play app-signing SHA-1 is
+    registered for com.auroralights.app in the desktop client's Cloud project.
+[ ] Windows -> Android -> Windows: save/reload the same cloud character, verify
+    HP/spell slots/session notes and sidecars. Do not create duplicate uploads.
+[ ] Interrupt/cancel a load or save, background/reopen, and retry offline/online;
+    errors must not discard edits or falsely report a completed cloud save.
+[ ] Import a character and export/open/share its PDF. Check phone keyboard/layout.
+[ ] Exercise a 16 KB Android runtime; static ELF/ZIP alignment alone is insufficient.
+[ ] Review available Play pre-launch and Android vitals findings.
+
+Console work still requiring confirmation in the owner's account
+- Complete the store listing, screenshots, 512x512 icon, 1024x500 feature graphic,
+  support contact, countries, category, target audience, content rating, app access
+  and all other App content items shown as Needs attention. Use honest age/content
+  answers for the product's intended audience; do not choose ages to bypass rules.
+- Ads: current candidate contains no advertising integration. Revisit if added.
+- Privacy URL: https://aurora.idlehandz.com/privacy/
+- Support: https://aurora.idlehandz.com/support/ ; idlehandzonline@gmail.com
+- Homepage: https://aurora.idlehandz.com/reflections/
+- Terms: https://aurora.idlehandz.com/terms/
+- Keep corresponding source, LGPL relink instructions and notices for the exact
+  binary on a durable public release/download page; expiring CI artifacts alone
+  are not the public source delivery plan.
+
+Data safety review notes (not a completed or submitted declaration)
+Core character work is local. Optional Google Drive sign-in uses Google Play
+services and drive.file authorization; it saves user-selected character/session
+content to the user's Drive. The account ID/email binding is stored in Android
+SecureStorage. No Aurora account registration is required. Disconnect removes
+the local binding, not remote files; users can manage/delete Drive files and
+revoke permission through Google. Diagnostic logs are local; review any support
+sharing separately. Check the actual Google SDK guidance and all network data
+flows before answering collection/sharing questions. Google defines collection
+by off-device transmission, including third-party SDKs, not just developer servers.
+Review email/account identifiers and user-provided files as potential data types;
+do not mark 'no data collected' solely because Aurora has no hosted save server.
+Review the account-deletion question against the current policy and optional
+Google sign-in; do not imply that disconnecting deletes a Google Account.
+
+Draft listing
+App name: Aurora: Reflections
+Short description: Create 5e characters, track sessions, and save across devices with Google Drive.
+Full description:
+Build and manage your 5e characters with Aurora: Reflections.
+
+Create and edit characters, manage equipment and spells, and keep session details
+alongside your character. Save locally or connect Google Drive to save and load
+the same character across supported devices. Cloud saves are explicit: save your
+changes, then reload on the other device to pick them up.
+
+Import compatible character and content files and export PDF character sheets.
+The app includes an SRD-based content selection; additional content availability
+depends on the sources you import. Google Drive is optional. Core character work
+does not require an Aurora account.
+
+Draft reviewer access explanation
+Aurora: Reflections does not require an Aurora account. The local character
+creation, save/load, content and PDF features are accessible without sign-in.
+For the optional cloud feature, open Characters > Cloud Saves > Connect Google
+Drive and authorize with a Google account. No invitation or OAuth test-user
+enrollment is required. Save a disposable character to Drive, reopen it from the
+cloud list, edit it and Save to Drive. The app requests access to files created
+or authorized for this app, not every file in the user's Drive. If Console asks
+for additional review access, complete that requirement without sharing the
+owner's personal Google credentials.
+
+Official references
+https://support.google.com/googleplay/android-developer/answer/9859455
+https://support.google.com/googleplay/android-developer/answer/10787469
+https://developer.android.com/studio/publish/app-signing
+https://developer.android.com/guide/practices/page-sizes

@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       source_ref:
-        description: Trusted source branch, tag, or commit (current Play source is the release-preparation branch)
+        description: Trusted source branch, tag, or commit with the Google Play distribution changes
         type: string
         required: true
-        default: feature_public-v1.0-build-preparation
+        default: feature_android-google-play
       version_name:
         description: New display version, for example 1.0.0-internal.3
         type: string
@@ -80,6 +80,7 @@ jobs:
           if ([...process.env.RELEASE_NOTES].length > 500) throw new Error('Release notes exceed 500 characters.');
           NODE
           node --test automation/tools/play-console/tests/*.test.mjs
+          python3 automation/tools/test-google-play-bundle.py
 
       - name: Setup .NET
         uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
@@ -120,8 +121,19 @@ jobs:
             ${{ env.RELEASE_OUTPUT }}/aurora-internal.aab
             ${{ env.RELEASE_OUTPUT }}/aurora-corresponding-source.zip
             ${{ env.RELEASE_OUTPUT }}/build-manifest.json
+            ${{ env.RELEASE_OUTPUT }}/play-validation.json
+            ${{ env.RELEASE_OUTPUT }}/play-manifest.xml
+            ${{ env.RELEASE_OUTPUT }}/play-bundle-config.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Save validated APK set for device acceptance
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: google-play-device-test
+          path: ${{ env.RELEASE_OUTPUT }}/play-device-test.apks
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Authenticate publisher with GitHub OIDC
         if: inputs.operation == 'publish-internal'

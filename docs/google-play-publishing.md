@@ -6,10 +6,10 @@ submits it to `com.auroralights.app` on **internal**. Google authentication uses
 GitHub OIDC; no publisher JSON key is needed. The reader workflow/MCP stay read-only.
 
 Run the workflow from **main**. The separate `source_ref` input defaults to
-`feature_public-v1.0-build-preparation`, the source branch of the accepted internal
-build and importer fixes. Main still has the older `Aurora.App` project. Use the
-release-preparation branch until `Aurora.Reflections` and its licensing/source
-tools are merged into main. Select only trusted source: building executes its
+`feature_android-google-play`, which combines the current release-preparation
+fixes with Play-managed updates. Main still has the older `Aurora.App` project.
+The publisher rejects sources without the Play distribution configuration; an
+AAB alone is insufficient. Select only trusted source: building executes its
 MSBuild and packaging code with signing secrets. The resolved commit is recorded.
 
 ## 1. Google Cloud and Play permissions
@@ -151,14 +151,18 @@ After merging the workflow into main, open **Actions > Publish Google Play
 internal release > Run workflow**:
 
 1. Workflow branch: **main**.
-2. Source ref: **feature_public-v1.0-build-preparation**, or a reviewed exact commit
-   from it. Switch to main after the current app changes are merged there.
-3. Version name: **1.0.0-internal.3**, or the next intended display version.
+2. Source ref: **feature_android-google-play**, or a reviewed exact commit
+   from it. Switch to main after the app and Play changes are merged there.
+3. Version name: **1.0.0-internal.6**, or the next intended display version.
 4. Operation: **build-only** for the first run.
 5. Optional notes: English (US), at most 500 characters.
 
 The signed AAB, matching source ZIP and build manifest appear in artifact
-**google-play-internal-signed-bundle**. Version codes follow the repository's
+**google-play-internal-signed-bundle**, alongside manifest and packaging-validation
+reports. Native ELF alignment and every generated APK's signature and 16 KB ZIP
+alignment are checked; the APK set is retained separately for device acceptance.
+The manifest identifies this as a Google Play build and records that runtime
+acceptance remains separate. Version codes follow the repository's
 seconds-since-2020 sequence. The manifest records source/workflow commits,
 versions, upload certificate and bundle/source hashes. Build-only does not
 authenticate to Play or submit a release.

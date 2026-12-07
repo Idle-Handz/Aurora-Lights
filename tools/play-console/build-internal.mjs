@@ -22,6 +22,12 @@ export function requireVerifiedSignature(output) {
   if (!/^\s*jar verified\.\s*$/m.test(output || '')) throw new Error('AAB does not have a verified upload-key signature.');
 }
 
+export function requirePlayConfiguration(properties) {
+  const constants = (properties?.DefineConstants || '').split(';');
+  if (!constants.includes('AURORA_GOOGLE_PLAY') || properties.AndroidPackageFormats !== 'aab')
+    throw new Error('Selected source must support AuroraGooglePlayBuild: Play-managed updates and AAB packaging are required.');
+}
+
 export async function buildInternal(env = process.env) {
   const source = resolve(env.RELEASE_SOURCE);
   const output = resolve(env.RELEASE_OUTPUT);
@@ -37,6 +43,12 @@ export async function buildInternal(env = process.env) {
   };
   build.sourceRevision = run('git', ['rev-parse', 'HEAD'], true);
   validateBuild(build);
+  if (run('git', ['status', '--porcelain'], true)) throw new Error('Release source checkout must be clean.');
+  const playProperties = ['-p:AuroraGooglePlayBuild=true', '-p:TargetFramework=net10.0-android',
+    '-p:RuntimeIdentifier=android-arm64', '-p:Configuration=Release'];
+  const evaluated = JSON.parse(run('dotnet', ['msbuild', project, '-nologo', ...playProperties,
+    '-getProperty:DefineConstants,AndroidPackageFormats'], true));
+  requirePlayConfiguration(evaluated.Properties);
   for (const key of ['ANDROID_UPLOAD_KEYSTORE_BASE64', 'ANDROID_UPLOAD_KEY_ALIAS', 'ANDROID_UPLOAD_KEY_PASSWORD', 'ANDROID_UPLOAD_STORE_PASSWORD'])
     if (!env[key]) throw new Error('Missing environment secret ' + key + '.');
   if (!/^[A-Za-z0-9_.-]{1,100}$/.test(env.ANDROID_UPLOAD_KEY_ALIAS)) throw new Error('Unsupported upload-key alias.');
@@ -56,13 +68,13 @@ export async function buildInternal(env = process.env) {
       throw new Error('Upload certificate does not match the approved Play upload identity.');
     const config = join(temp, 'bundle-config.json');
     await writeFile(config, JSON.stringify({ optimizations: { uncompressNativeLibraries: { enabled: true, alignment: 'PAGE_ALIGNMENT_16K' } } }));
-    run('dotnet', ['restore', project, '-r', 'android-arm64', '-p:TargetFramework=net10.0-android']);
+    run('dotnet', ['restore', project, '-r', 'android-arm64', ...playProperties]);
     run('python3', ['tools/licensing/build_notices.py', '--check', '--platform', 'android', '--dependencies', 'Aurora.Reflections/obj/project.assets.json', '--require-resolved']);
     // Capture matching source before generating build outputs. Signing files live outside this checkout.
     run('python3', ['tools/licensing/build_source_bundle.py', '--output', join(output, 'aurora-corresponding-source.zip'), '--require-resolved']);
     const assembly = build.versionName.split('-')[0];
     run('dotnet', ['publish', project, '-f', 'net10.0-android', '-r', 'android-arm64', '-c', 'Release', '--no-restore',
-      '-p:AndroidPackageFormats=aab', '-p:AndroidKeyStore=true', '-p:AndroidSigningKeyStore=' + store,
+      '-p:AuroraGooglePlayBuild=true', '-p:AndroidKeyStore=true', '-p:AndroidSigningKeyStore=' + store,
       '-p:AndroidSigningKeyAlias=' + env.ANDROID_UPLOAD_KEY_ALIAS, '-p:AndroidSigningKeyPass=file:' + keyPass,
       '-p:AndroidSigningStorePass=file:' + storePass, '-p:AndroidBundleConfigurationFile=' + config,
       '-p:RunAOTCompilation=false', '-p:ApplicationVersion=' + code, '-p:ApplicationDisplayVersion=' + build.versionName,
@@ -83,7 +95,19 @@ export async function buildInternal(env = process.env) {
     if (bundleConfig.optimizations?.uncompressNativeLibraries?.alignment !== 'PAGE_ALIGNMENT_16K') throw new Error('Bundle does not request 16 KB native-library alignment.');
     const destination = join(output, 'aurora-internal.aab');
     await copyFile(bundle, destination);
+    const sdk = JSON.parse(run('dotnet', ['msbuild', project, '-nologo', ...playProperties,
+      '-t:_ResolveSdks', '-getProperty:JavaSdkDirectory,AndroidSdkDirectory'], true)).Properties;
+    run('python3', ['tools/verify-google-play-bundle.py', destination,
+      '--java', join(sdk.JavaSdkDirectory, 'bin', process.platform === 'win32' ? 'java.exe' : 'java'),
+      '--bundletool', resolve(env.BUNDLETOOL_PATH), '--android-sdk', sdk.AndroidSdkDirectory,
+      '--keystore', store, '--alias', env.ANDROID_UPLOAD_KEY_ALIAS,
+      '--store-pass-file', storePass, '--key-pass-file', keyPass,
+      '--version-code', String(code), '--version-name', build.versionName]);
+    if (run('git', ['status', '--porcelain'], true)) throw new Error('Release build modified its source checkout.');
     build.sha256 = await sha256File(destination);
+    build.distribution = 'google-play';
+    build.packagingValidation = 'play-validation.json';
+    build.runtimeAcceptance = 'Pending Play-delivered installation and device testing';
     build.correspondingSourceSha256 = await sha256File(join(output, 'aurora-corresponding-source.zip'));
     build.builtAtUtc = new Date().toISOString();
     await writeFile(join(output, 'build-manifest.json'), JSON.stringify(build, null, 2) + '\n');

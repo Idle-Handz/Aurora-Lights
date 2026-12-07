@@ -150,7 +150,9 @@ def main():
             expected_sha256 = sha256_match[1].replace(":", "").lower()
             require(expected_sha256 in signature.lower(), f"{name}: unexpected APK signing certificate")
             apk_names.append(name)
+            apk_path.unlink()
     require(apk_names, "bundletool did not generate installable APKs")
+    (output / "verified-apks").rmdir()
 
     report = {
         "bundle": bundle.name,
