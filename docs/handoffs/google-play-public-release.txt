@@ -10,7 +10,35 @@ The existing internal publisher is restricted to internal; it never promotes to
 production. Production submission remains a separate owner action.
 
 Verified preparation
-- Play Console and read-only API: corrected candidate 1.0.0 / 218799380 is
+- Current candidate 1.0.0 / 218803888 is PUBLISHED on internal testing (release 10,
+  December 7). Console says Available to internal testers; the read-only Play API
+  independently confirmed PUBLISHED. Production remains inactive.
+  Built from clean source cabb38db6e37ab0328a494a060e4edf33ae98d7b, including the
+  unused inherited-proficiency warning and save-pruning changes. Validation passed
+  all 12 native-library, 84 generated APK signature/16 KB alignment, and three
+  actual DEX SecureStorage field checks. Matching source, mapping and reports are
+  in publish/google-play/1.0.0-218803888 in the main checkout.
+  AAB SHA-256: 5638f5b5a24caacf3e93a57e7daaf5a902d596023a5c777e4c45ac4b5b3b6438
+  Source ZIP SHA-256: 39d2b4bdcc65a593301f372eb4e7db04f645ded87f1c3832077dd4300cdb3370
+  Play accepted R8 mapping; its only release warning was missing native symbols.
+- Candidate 218803888 installed through com.android.vending on the Samsung
+  SM-S366V. Existing local character AND session sidecar hashes stayed unchanged.
+  Drive restored the signed-in account, refreshed its five-character list, and
+  opened Aurora Drive Roundtrip 2026-10-08 without the missing-proficiency warning.
+  Loading showed a spinner without opening the search keyboard.
+  Android Drive round trip passed: temporary HP 2 -> 3, Save to Drive, Load Drive
+  Save restored 3; then restored 2, saved and downloaded again. Closing the tab
+  and reopening the same Drive character again restored current HP 19/44, temp HP
+  2, exhaustion 1, Poisoned, spell-slot displays 2/4 and 1/2, 141 GP, the custom
+  attack reminder and fixture notes. The cloud list showed the new save time and
+  no duplicate character. Existing recovery drafts were left untouched.
+  Evidence is in this candidate's device-acceptance folder. This verifies the
+  Android cloud session-data round trip; a fresh Windows return-leg test, fresh
+  consent, offline interruption and 16 KB runtime acceptance remain outstanding.
+- GitHub Tests run 47803770456 passed on the exact source commit cabb38db6:
+  core/presentation, licensing, legacy compatibility/parity, release notes,
+  browser tests and App workspace layout checks all succeeded.
+- Previous candidate 1.0.0 / 218799380 was confirmed by Console and read-only API as
   PUBLISHED on internal testing (release 9, December 7, 01:46 Pacific).
   Console says Available to internal testers. Production remains inactive.
   It replaces 218798067, which failed runtime acceptance. DO NOT PROMOTE 218798067.
@@ -91,9 +119,9 @@ Verified preparation
   explicit choices, and dependencies from items or other features stay saved;
   unknown consumers remain conservative. In-memory expansion is unchanged.
   The 70 focused validation, diagnostics, preservation and load/save/reload tests
-  pass. This change is NOT in installed Play build 218799380. Build and validate
-  a new internal candidate, then repeat this character's load and the complete
-  cross-save/session-data round trip before promotion.
+  pass. These changes are included in installed Play build 218803888 and its
+  Android load/save/reload acceptance above. Full Windows cross-save acceptance
+  remains required before promotion.
 - GitHub Tests run 47788015936 passed core/presentation tests, licensing, legacy
   compatibility and release notes, but failed browser tests. All 18 failing traces
   requested /_framework/dotnet-browser-tools/hot-reload-settings.json and got 404;
@@ -110,17 +138,19 @@ Verified preparation
 
 Required acceptance on the candidate, installed from the internal Play track
 [x] Record installed version/code and confirm its installer is Google Play:
-    1.0.0 / 218799380, com.android.vending.
+    1.0.0 / 218803888, com.android.vending.
 [ ] Fresh install: start offline, create/save/reopen a character, then set up
     content online. Check missing-content messages and loading responsiveness.
-[ ] Upgrade: local test character hash was preserved through the Play updates;
-    settings and session-data equivalence still need full verification.
+[ ] Upgrade: local test character and sidecar hashes were preserved through the
+    latest Play update; broader settings equivalence still needs verification.
 [ ] Settings > Updates shows Open Google Play; no GitHub app-update offer.
 [x] Restore and reconnect Drive with the existing normal test account. Verify the
     Play app-signing SHA-1 is registered for com.auroralights.app in the desktop
     client's Cloud project. Fresh consent with another account remains untested.
 [ ] Windows -> Android -> Windows: save/reload the same cloud character, verify
     HP/spell slots/session notes and sidecars. Do not create duplicate uploads.
+[x] Android Drive save/load: reversible temp-HP change survived download; restored
+    baseline survived a second download and closing/reopening the cloud character.
 [ ] Interrupt/cancel a load or save, background/reopen, and retry offline/online;
     errors must not discard edits or falsely report a completed cloud save.
 [ ] Import a character and export/open/share its PDF. Check phone keyboard/layout.
