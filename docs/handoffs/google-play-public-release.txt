@@ -82,8 +82,17 @@ Verified preparation
   device-acceptance folder in the main checkout.
   Character opening is a PARTIAL acceptance: its sheet rendered, but the phone
   reported required content missing with unknown sources and retained recovery
-  edits. No character save/upload was performed. Resolve the content mismatch
-  before using this character for a complete cross-save/session-data round trip.
+  edits. No character save/upload was performed. The missing definitions were
+  22 weapon proficiencies inherited from broad weapon groups; none of its items
+  needs those proficiencies. Their supplemental content is absent on the phone.
+- Shared character-load code now omits unused inherited weapon proficiencies
+  from missing-content warnings and retry waits, while preserving their saved
+  references for other devices. Explicit choices and dependencies from items or
+  other saved elements still warn; unknown consumers remain conservative.
+  The 56 focused validation, diagnostics, preservation and load/save/reload tests
+  pass. This change is NOT in installed Play build 218799380. Build and validate
+  a new internal candidate, then repeat this character's load and the complete
+  cross-save/session-data round trip before promotion.
 - GitHub Tests run 47788015936 passed core/presentation tests, licensing, legacy
   compatibility and release notes, but failed browser tests. All 18 failing traces
   requested /_framework/dotnet-browser-tools/hot-reload-settings.json and got 404;

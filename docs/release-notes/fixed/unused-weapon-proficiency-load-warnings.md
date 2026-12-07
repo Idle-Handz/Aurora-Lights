@@ -1,0 +1,1 @@
+Character loads no longer report missing weapon proficiencies inherited from broad weapon groups when no saved item or other character element needs them. Explicit proficiency choices and proficiencies used by carried or stored equipment still receive missing-content warnings. Unused references are retained in saves for devices with the matching content.
