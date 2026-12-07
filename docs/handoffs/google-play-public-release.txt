@@ -10,22 +10,22 @@ The existing internal publisher is restricted to internal; it never promotes to
 production. Production submission remains a separate owner action.
 
 Verified preparation
-- Play Console and read-only API: replacement candidate 1.0.0 / 218798067 is
-  PUBLISHED on internal testing (release 8, December 7, 01:23 Pacific).
+- Play Console and read-only API: corrected candidate 1.0.0 / 218799380 is
+  PUBLISHED on internal testing (release 9, December 7, 01:46 Pacific).
   Console says Available to internal testers. Production remains inactive.
-  DO NOT PROMOTE 218798067: phone testing found the R8 SecureStorage regression
-  described below. A corrected candidate must replace it before further acceptance.
-- Corrected local candidate 218799380 was built from clean source commit
+  It replaces 218798067, which failed runtime acceptance. DO NOT PROMOTE 218798067.
+- Corrected candidate 218799380 was built from clean source commit
   3a967d524121753663f0b16e2125bb370d4ab47c. It passes all 12 native-library and
   84 generated APK checks plus three actual DEX SecureStorage field checks.
   Its uncompressed DEX is 7,950,568 bytes. Matching source, mapping and reports
-  are in publish/google-play/1.0.0-218799380 in the main checkout. Internal upload
-  approval has been requested; it is not yet published or accepted on the phone.
+  are in publish/google-play/1.0.0-218799380 in the main checkout. Published with
+  owner approval to internal testing. The phone installed it through Google Play;
+  Drive restore, refresh and interactive reconnect passed as described below.
   AAB SHA-256: 9826f5618c2e2793dc01fe70b11c19fde738f38fa7a3fc99a46cdedbdc1b1cbf
 - Privacy, terms and support pages returned HTTP 200; privacy includes the
   google-drive and controls anchors used by the app.
 - Focused integrated app checks: 84 passed. Publishing checks: 25 passed.
-- Bundle-validator checks: 5 passed. Licensing checks: 16 passed.
+- Bundle-validator checks: 10 passed. Licensing checks: 16 passed.
 - Installed .NET SDK 10.0.404 resolves ILLink.Tasks 10.0.15. Its Microsoft nuspec
   declares MIT; its third-party notice is byte-identical to the reviewed notice.
 - Final signed artifact/package results belong beside the bundle, not here.
@@ -33,7 +33,7 @@ Verified preparation
   290fae3bf31c5d3f9b9f48633815075afcaaee4d. Its signed AAB passed validation of
   12 native libraries and 84 generated APKs. The matching source ZIP, hashes,
   mapping file and reports are in publish/google-play/1.0.0-218798067 in the
-  main checkout. Runtime acceptance is still pending.
+  main checkout. This historical package FAILED runtime acceptance.
   AAB SHA-256: 851428dad1ea6253c01e3b023a4ed366e65def1af89d5c8c9da2d48e15a34cab
 - Play accepted the embedded R8 ReTrace mapping file. Uncompressed DEX dropped
   from 17.57 MB to 7.34 MB; Play estimates a 70.4 MB new install, 3.71 MB smaller
@@ -43,8 +43,8 @@ Verified preparation
   The unuploaded 218796410 (source f076220) is superseded by 218798067; its
   packaging reports remain for review, but its disposable binaries are removed.
 - Connected Samsung SM-S366V: Android 16/API 36, 4096-byte pages, internal.5 /
-  216208614 installed by com.android.vending. It starts and shows the policy and
-  Drive data-use links before sign-in. This is a baseline check, not acceptance
+  216208614 was the original baseline installed by com.android.vending. It showed
+  policy and Drive data-use links before sign-in. This is a baseline check, not acceptance
   of the new candidate. Existing character data was preserved.
 - Its Play app-signing certificate differs from the local upload key:
   SHA-1 36:53:2A:29:C4:05:09:82:A6:CC:41:89:25:EC:37:CE:B2:DA:EB:B6.
@@ -70,27 +70,45 @@ Verified preparation
   encrypted write/read, process-restart persistence, deletion and Insets field
   access. It was uninstalled after collecting results. Ten validator tests pass,
   and the new validator rejects the exact faulty 218798067 bundle. This is focused
-  evidence only; the corrected Aurora Play package still needs acceptance.
+  evidence only; the corrected Aurora Play package has the following phone results.
+- Corrected Play package 1.0.0 / 218799380 installed on the same phone through
+  com.android.vending on December 7. The existing local test character's SHA-256
+  remained f31fb692b3b23c8673548be8b022af17d8ad76870ebe0ee00b5b5a1de4d4419a.
+  No Aurora app data was cleared. Drive restored the existing connection, refreshed
+  the cloud list, and downloaded/opened Aurora Drive Roundtrip 2026-10-08. Loading
+  showed a spinner without the search keyboard. Reconnect displayed the Android
+  account chooser and returned to the cloud list after choosing the same account;
+  the SecureStorage/JNI error did not recur. Evidence is in the candidate's
+  device-acceptance folder in the main checkout.
+  Character opening is a PARTIAL acceptance: its sheet rendered, but the phone
+  reported required content missing with unknown sources and retained recovery
+  edits. No character save/upload was performed. Resolve the content mismatch
+  before using this character for a complete cross-save/session-data round trip.
 - GitHub Tests run 47788015936 passed core/presentation tests, licensing, legacy
   compatibility and release notes, but failed browser tests. All 18 failing traces
   requested /_framework/dotnet-browser-tools/hot-reload-settings.json and got 404;
   four also timed out waiting for network idle. Browser automation now disables
   unused SDK hot-reload tooling through EnableHotReloadInRuntimeConfigDevFile=false.
   The affected local browser suite passes: 19 passed, five intentional skips.
-  Confirm the latest GitHub run before promotion. This browser-test configuration
+  GitHub run 47792695198 passed the browser suite and App workspace layout checks,
+  alongside core/presentation, licensing, legacy and release-note checks. Confirm
+  checks on the final PR head before promotion. This browser-test configuration
   change does not alter the corrected Android candidate's binary inputs.
 - Play pre-launch report has no results yet. Older-build Console notices include
   DEX optimization (addressed by R8) and edge-to-edge/deprecated API findings
   (still require review). Missing native debug symbols remain a diagnostic warning.
 
 Required acceptance on the candidate, installed from the internal Play track
-[ ] Record installed version/code and confirm its installer is Google Play.
+[x] Record installed version/code and confirm its installer is Google Play:
+    1.0.0 / 218799380, com.android.vending.
 [ ] Fresh install: start offline, create/save/reopen a character, then set up
     content online. Check missing-content messages and loading responsiveness.
-[ ] Upgrade internal.5: preserve local characters, settings and session data.
+[ ] Upgrade: local test character hash was preserved through the Play updates;
+    settings and session-data equivalence still need full verification.
 [ ] Settings > Updates shows Open Google Play; no GitHub app-update offer.
-[ ] Connect Drive with a normal account. Verify the Play app-signing SHA-1 is
-    registered for com.auroralights.app in the desktop client's Cloud project.
+[x] Restore and reconnect Drive with the existing normal test account. Verify the
+    Play app-signing SHA-1 is registered for com.auroralights.app in the desktop
+    client's Cloud project. Fresh consent with another account remains untested.
 [ ] Windows -> Android -> Windows: save/reload the same cloud character, verify
     HP/spell slots/session notes and sidecars. Do not create duplicate uploads.
 [ ] Interrupt/cancel a load or save, background/reopen, and retry offline/online;
