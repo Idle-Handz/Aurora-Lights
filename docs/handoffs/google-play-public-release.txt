@@ -18,6 +18,17 @@ Verified preparation
 - Installed .NET SDK 10.0.404 resolves ILLink.Tasks 10.0.15. Its Microsoft nuspec
   declares MIT; its third-party notice is byte-identical to the reviewed notice.
 - Final signed artifact/package results belong beside the bundle, not here.
+- Candidate 1.0.0 / 218795078 was built from clean commit 62d7f77. Its signed AAB
+  passed validation of 12 native libraries and 84 generated APKs. The matching
+  source ZIP, SHA256SUMS and validation reports are in publish/google-play/
+  1.0.0-218795078 in the main checkout. Runtime acceptance is still pending.
+- Connected Samsung SM-S366V: Android 16/API 36, 4096-byte pages, internal.5 /
+  216208614 installed by com.android.vending. It starts and shows the policy and
+  Drive data-use links before sign-in. This is a baseline check, not acceptance
+  of the new candidate. Existing character data was preserved.
+- Its Play app-signing certificate differs from the local upload key:
+  SHA-1 36:53:2A:29:C4:05:09:82:A6:CC:41:89:25:EC:37:CE:B2:DA:EB:B6.
+  Update this installation through Play; do not uninstall to force a sideload.
 
 Required acceptance on the candidate, installed from the internal Play track
 [ ] Record installed version/code and confirm its installer is Google Play.
@@ -36,6 +47,10 @@ Required acceptance on the candidate, installed from the internal Play track
 [ ] Review available Play pre-launch and Android vitals findings.
 
 Console work still requiring confirmation in the owner's account
+- Live Console shows production Inactive and Aurora in closed testing. The
+  production task list starts with countries/regions and creating a release.
+- Account action: declare trader status by February 1, 2027. The account owner
+  must confirm the declaration and public developer-profile details.
 - Complete the store listing, screenshots, 512x512 icon, 1024x500 feature graphic,
   support contact, countries, category, target audience, content rating, app access
   and all other App content items shown as Needs attention. Use honest age/content
