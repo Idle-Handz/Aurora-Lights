@@ -10,8 +10,9 @@ The existing internal publisher is restricted to internal; it never promotes to
 production. Production submission remains a separate owner action.
 
 Verified preparation
-- Play Console and read-only API: candidate 1.0.0 / 218795078 is PUBLISHED on
-  internal testing (release 7, December 7). Production remains inactive.
+- Play Console and read-only API: replacement candidate 1.0.0 / 218798067 is
+  PUBLISHED on internal testing (release 8, December 7, 01:23 Pacific).
+  Console says Available to internal testers. Production remains inactive.
 - Privacy, terms and support pages returned HTTP 200; privacy includes the
   google-drive and controls anchors used by the app.
 - Focused integrated app checks: 84 passed. Publishing checks: 25 passed.
@@ -19,15 +20,19 @@ Verified preparation
 - Installed .NET SDK 10.0.404 resolves ILLink.Tasks 10.0.15. Its Microsoft nuspec
   declares MIT; its third-party notice is byte-identical to the reviewed notice.
 - Final signed artifact/package results belong beside the bundle, not here.
-- Candidate 1.0.0 / 218795078 was built from clean commit 62d7f77. Its signed AAB
-  passed validation of 12 native libraries and 84 generated APKs. The matching
-  source ZIP, SHA256SUMS and validation reports are in publish/google-play/
-  1.0.0-218795078 in the main checkout. Runtime acceptance is still pending.
-- Optimized candidate 218796410 was built from clean commit f076220. R8 metadata
-  and its deobfuscation map are embedded; uncompressed DEX dropped from 17.57 MB
-  to 7.34 MB. All 12 native libraries and 84 generated APKs passed packaging
-  validation. This local candidate is not uploaded and predates the subsequent
-  Android reconnect recovery fix; use a newer validated build for that fix.
+- Replacement 218798067 was built from clean commit
+  290fae3bf31c5d3f9b9f48633815075afcaaee4d. Its signed AAB passed validation of
+  12 native libraries and 84 generated APKs. The matching source ZIP, hashes,
+  mapping file and reports are in publish/google-play/1.0.0-218798067 in the
+  main checkout. Runtime acceptance is still pending.
+  AAB SHA-256: 851428dad1ea6253c01e3b023a4ed366e65def1af89d5c8c9da2d48e15a34cab
+- Play accepted the embedded R8 ReTrace mapping file. Uncompressed DEX dropped
+  from 17.57 MB to 7.34 MB; Play estimates a 70.4 MB new install, 3.71 MB smaller
+  than 218795078. Release review showed no errors and one warning: native debug
+  symbols are unavailable. These static results do not establish runtime safety.
+- Published 218795078 (release 7, source 62d7f77) is retained as release history.
+  The unuploaded 218796410 (source f076220) is superseded by 218798067; its
+  packaging reports remain for review, but its disposable binaries are removed.
 - Connected Samsung SM-S366V: Android 16/API 36, 4096-byte pages, internal.5 /
   216208614 installed by com.android.vending. It starts and shows the policy and
   Drive data-use links before sign-in. This is a baseline check, not acceptance
@@ -42,12 +47,14 @@ Verified preparation
   returned [28433] and the app reported status 16 as cancellation without showing
   Google UI. The Windows test account was absent from Android. Adding it resolved
   sign-in and the cloud character list loaded on internal.5; app data was preserved.
-  Updated code always offers account
-  selection for interactive reconnect and no longer maps every API status 16 to
+  Updated code always offers account selection for interactive reconnect and no
+  longer maps every API status 16 to
   user cancellation. The original Drive account ID remains enforced.
 - Reconnect changes: 22 focused sign-in/account/error tests passed and the Android
   target compiled. The Play update was offered but remained queued at Pending
   during this check; do not count internal.5 results as new-candidate acceptance.
+- GitHub Tests run 47788015936 for binary source 290fae3 was still in progress
+  when publication was verified; check its final result before promoting.
 - Play pre-launch report has no results yet. Older-build Console notices include
   DEX optimization (addressed by R8) and edge-to-edge/deprecated API findings
   (still require review). Missing native debug symbols remain a diagnostic warning.
