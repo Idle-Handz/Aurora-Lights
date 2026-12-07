@@ -59,6 +59,9 @@
     <DefineConstants>$(DefineConstants);AURORA_GOOGLE_PLAY</DefineConstants>
     <WarningsAsErrors>$(WarningsAsErrors);XA0141</WarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup Condition="'$(AuroraGooglePlayBuild)' == 'true' AND $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <ProguardConfiguration Include="Platforms\Android\jni-fields.pro" />
+  </ItemGroup>
   <Target Name="ValidateGooglePlayBuild" BeforeTargets="PrepareForBuild"
           Condition="'$(AuroraGooglePlayBuild)' == 'true'">
     <Error Condition="'$(Configuration)' != 'Release' OR $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'android'"

@@ -13,6 +13,11 @@ import zipfile
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 PAGE_SIZE = 16384
+JNI_STORAGE_FIELDS = {
+    ("Landroidx/security/crypto/EncryptedSharedPreferences$PrefKeyEncryptionScheme;", "AES256_SIV"),
+    ("Landroidx/security/crypto/EncryptedSharedPreferences$PrefValueEncryptionScheme;", "AES256_GCM"),
+    ("Landroidx/security/crypto/MasterKey$KeyScheme;", "AES256_GCM"),
+}
 
 
 def run(*args):
@@ -27,6 +32,64 @@ def run(*args):
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def dex_declared_fields(data):
+    """Read field definitions, not merely references left in the DEX field table."""
+    require(data[:4] == b"dex\n" and len(data) >= 112, "Invalid DEX header")
+
+    def uleb(offset):
+        value = 0
+        for shift in range(0, 35, 7):
+            require(offset < len(data), "Truncated DEX integer")
+            byte = data[offset]
+            offset += 1
+            value |= (byte & 0x7f) << shift
+            if not byte & 0x80:
+                return value, offset
+        raise ValueError("Invalid DEX integer")
+
+    string_count, string_offset = struct.unpack_from("<II", data, 56)
+    strings = []
+    for index in range(string_count):
+        offset = struct.unpack_from("<I", data, string_offset + index * 4)[0]
+        _, offset = uleb(offset)
+        end = data.find(b"\0", offset)
+        require(end >= offset, "Unterminated DEX string")
+        strings.append(data[offset:end].decode("utf-8", errors="replace"))
+    type_count, type_offset = struct.unpack_from("<II", data, 64)
+    types = [strings[struct.unpack_from("<I", data, type_offset + index * 4)[0]]
+             for index in range(type_count)]
+    field_count, field_offset = struct.unpack_from("<II", data, 80)
+    fields = [struct.unpack_from("<HHI", data, field_offset + index * 8)
+              for index in range(field_count)]
+    class_count, class_offset = struct.unpack_from("<II", data, 96)
+    declared = set()
+    for index in range(class_count):
+        offset = struct.unpack_from("<I", data, class_offset + index * 32 + 24)[0]
+        if not offset:
+            continue
+        counts = []
+        for _ in range(4):
+            count, offset = uleb(offset)
+            counts.append(count)
+        for group, count in enumerate(counts[:2]):  # static, instance; each resets the delta
+            field_index = 0
+            for _ in range(count):
+                delta, offset = uleb(offset)
+                _, offset = uleb(offset)  # access flags
+                field_index += delta
+                owner, field_type, name = fields[field_index]
+                declared.add((types[owner], strings[name], types[field_type], group == 0))
+    return declared
+
+
+def validate_jni_storage_fields(dex_files):
+    declared = set().union(*(dex_declared_fields(data) for data in dex_files))
+    missing = sorted((owner, name) for owner, name in JNI_STORAGE_FIELDS
+                     if (owner, name, owner, True) not in declared)
+    require(not missing, "R8 removed or changed SecureStorage JNI fields: " +
+            ", ".join(owner + "." + name for owner, name in missing))
 
 
 def validate_elf(name, data):
@@ -117,6 +180,8 @@ def main():
                 "Play builds require R8 metadata and the deobfuscation map; use .NET for Android 36.1.118+")
         require(archive.getinfo(mapping).file_size > 0, "R8 deobfuscation map is empty")
         json.loads(archive.read(r8_metadata))
+        validate_jni_storage_fields(archive.read(name) for name in names
+                                    if re.fullmatch(r"base/dex/classes\d*\.dex", name))
         libraries = [n for n in archive.namelist() if re.match(r"base/lib/[^/]+/[^/]+\.so$", n)]
         abis = sorted({n.split("/")[2] for n in libraries})
         require(abis == ["arm64-v8a"], f"Expected ARM64 phone bundle, found {abis}")
@@ -178,6 +243,7 @@ def main():
         "dexUncompressedBytes": dex_bytes,
         "r8MetadataIncluded": True,
         "deobfuscationMapIncluded": True,
+        "secureStorageJniFieldsChecked": len(JNI_STORAGE_FIELDS),
         "nativeLibrariesChecked": len(libraries),
         "nativeElfAlignment": "16 KB LOAD alignment and RELRO/writable-data separation passed",
         "generatedApksChecked": len(apk_names),
@@ -192,6 +258,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, OSError, struct.error, zipfile.BadZipFile, ET.ParseError) as error:
+    except (ValueError, IndexError, OSError, struct.error, zipfile.BadZipFile, ET.ParseError) as error:
         print(f"Bundle validation failed: {error}", file=sys.stderr)
         sys.exit(1)

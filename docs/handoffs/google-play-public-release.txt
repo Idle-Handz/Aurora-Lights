@@ -13,6 +13,8 @@ Verified preparation
 - Play Console and read-only API: replacement candidate 1.0.0 / 218798067 is
   PUBLISHED on internal testing (release 8, December 7, 01:23 Pacific).
   Console says Available to internal testers. Production remains inactive.
+  DO NOT PROMOTE 218798067: phone testing found the R8 SecureStorage regression
+  described below. A corrected candidate must replace it before further acceptance.
 - Privacy, terms and support pages returned HTTP 200; privacy includes the
   google-drive and controls anchors used by the app.
 - Focused integrated app checks: 84 passed. Publishing checks: 25 passed.
@@ -51,8 +53,17 @@ Verified preparation
   longer maps every API status 16 to
   user cancellation. The original Drive account ID remains enforced.
 - Reconnect changes: 22 focused sign-in/account/error tests passed and the Android
-  target compiled. The Play update was offered but remained queued at Pending
-  during this check; do not count internal.5 results as new-candidate acceptance.
+  target compiled. Restarting the Play Store cleared its stalled download queue;
+  the phone upgraded through Play to 1.0.0 / 218798067 and retained its local
+  character. The optimized build then failed before Google UI: R8 removed the
+  encrypted preference enum fields read through JNI. No app data was cleared.
+- Correction preserves public/protected Java fields on surviving classes, adds
+  an actual DEX field-definition check for all three SecureStorage enum constants,
+  and a separate R8-enabled Android test package. On the phone, that package passed
+  encrypted write/read, process-restart persistence, deletion and Insets field
+  access. It was uninstalled after collecting results. Ten validator tests pass,
+  and the new validator rejects the exact faulty 218798067 bundle. This is focused
+  evidence only; the corrected Aurora Play package still needs acceptance.
 - GitHub Tests run 47788015936 for binary source 290fae3 was still in progress
   when publication was verified; check its final result before promoting.
 - Play pre-launch report has no results yet. Older-build Console notices include

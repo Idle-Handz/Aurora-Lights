@@ -1,4 +1,4 @@
-"""Regression checks for ELF compatibility validation; no Android SDK needed."""
+"""Regression checks for ELF and JNI field validation; no Android SDK needed."""
 import importlib.util
 from pathlib import Path
 import struct
@@ -29,6 +29,61 @@ def load(start, size, alignment=16384):
 
 def relro(start, size):
     return (0x6474E552, 4, start, start, start, size, size, 1)
+
+
+def dex(fields, defined=True):
+    """Minimal tables for (owner, name, field_type); no executable method bodies."""
+    strings = sorted({value for field in fields for value in field})
+    types = sorted({value for owner, _, field_type in fields for value in (owner, field_type)})
+    string_offset = 112
+    type_offset = string_offset + len(strings) * 4
+    field_offset = type_offset + len(types) * 4
+    class_offset = field_offset + len(fields) * 8
+    data = bytearray(class_offset + len(fields) * 32)
+    data[:8] = b"dex\n039\0"
+    for header, count, offset in ((56, len(strings), string_offset),
+                                  (64, len(types), type_offset),
+                                  (80, len(fields), field_offset),
+                                  (96, len(fields), class_offset)):
+        struct.pack_into("<II", data, header, count, offset)
+    for index, value in enumerate(strings):
+        struct.pack_into("<I", data, string_offset + index * 4, len(data))
+        data.extend(bytes([len(value)]) + value.encode() + b"\0")
+    for index, value in enumerate(types):
+        struct.pack_into("<I", data, type_offset + index * 4, strings.index(value))
+    for index, (owner, name, field_type) in enumerate(fields):
+        struct.pack_into("<HHI", data, field_offset + index * 8,
+                         types.index(owner), types.index(field_type), strings.index(name))
+        if defined:
+            struct.pack_into("<I", data, class_offset + index * 32 + 24, len(data))
+            data.extend(bytes([1, 0, 0, 0, index, 0x19]))
+    return data
+
+
+class JniFieldTests(unittest.TestCase):
+    def setUp(self):
+        self.fields = [(owner, name, owner) for owner, name in sorted(validator.JNI_STORAGE_FIELDS)]
+
+    def test_accepts_required_definitions_across_dex_files(self):
+        validator.validate_jni_storage_fields([dex(self.fields[:1]), dex(self.fields[1:])])
+
+    def test_rejects_field_references_without_definitions(self):
+        with self.assertRaisesRegex(ValueError, "SecureStorage JNI fields"):
+            validator.validate_jni_storage_fields([dex(self.fields, defined=False)])
+
+    def test_rejects_removed_encryption_constant(self):
+        with self.assertRaisesRegex(ValueError, "SecureStorage JNI fields"):
+            validator.validate_jni_storage_fields([dex(self.fields[1:])])
+
+    def test_rejects_renamed_field(self):
+        owner, _, field_type = self.fields[0]
+        with self.assertRaisesRegex(ValueError, "SecureStorage JNI fields"):
+            validator.validate_jni_storage_fields([dex([(owner, "renamed", field_type)] + self.fields[1:])])
+
+    def test_rejects_changed_jni_field_descriptor(self):
+        owner, name, _ = self.fields[0]
+        with self.assertRaisesRegex(ValueError, "SecureStorage JNI fields"):
+            validator.validate_jni_storage_fields([dex([(owner, name, "I")] + self.fields[1:])])
 
 
 class ElfCompatibilityTests(unittest.TestCase):
