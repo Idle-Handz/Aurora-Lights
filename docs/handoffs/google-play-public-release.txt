@@ -10,7 +10,8 @@ The existing internal publisher is restricted to internal; it never promotes to
 production. Production submission remains a separate owner action.
 
 Verified preparation
-- Read-only Play API: internal.5 / 216208614 is PUBLISHED as of December 7.
+- Play Console and read-only API: candidate 1.0.0 / 218795078 is PUBLISHED on
+  internal testing (release 7, December 7). Production remains inactive.
 - Privacy, terms and support pages returned HTTP 200; privacy includes the
   google-drive and controls anchors used by the app.
 - Focused integrated app checks: 84 passed. Publishing checks: 25 passed.
@@ -22,6 +23,11 @@ Verified preparation
   passed validation of 12 native libraries and 84 generated APKs. The matching
   source ZIP, SHA256SUMS and validation reports are in publish/google-play/
   1.0.0-218795078 in the main checkout. Runtime acceptance is still pending.
+- Optimized candidate 218796410 was built from clean commit f076220. R8 metadata
+  and its deobfuscation map are embedded; uncompressed DEX dropped from 17.57 MB
+  to 7.34 MB. All 12 native libraries and 84 generated APKs passed packaging
+  validation. This local candidate is not uploaded and predates the subsequent
+  Android reconnect recovery fix; use a newer validated build for that fix.
 - Connected Samsung SM-S366V: Android 16/API 36, 4096-byte pages, internal.5 /
   216208614 installed by com.android.vending. It starts and shows the policy and
   Drive data-use links before sign-in. This is a baseline check, not acceptance
@@ -29,6 +35,22 @@ Verified preparation
 - Its Play app-signing certificate differs from the local upload key:
   SHA-1 36:53:2A:29:C4:05:09:82:A6:CC:41:89:25:EC:37:CE:B2:DA:EB:B6.
   Update this installation through Play; do not uninstall to force a sideload.
+- Live Cloud Console: Aurora Android Google Play has that exact SHA-1 and package
+  com.auroralights.app in aurora-reflections (project 420856776647). Audience is
+  External / In production. No Cloud credential changes were needed.
+- Baseline Drive failure reproduced: Google Play services AuthorizeOperation
+  returned [28433] and the app reported status 16 as cancellation without showing
+  Google UI. The Windows test account was absent from Android. Adding it resolved
+  sign-in and the cloud character list loaded on internal.5; app data was preserved.
+  Updated code always offers account
+  selection for interactive reconnect and no longer maps every API status 16 to
+  user cancellation. The original Drive account ID remains enforced.
+- Reconnect changes: 22 focused sign-in/account/error tests passed and the Android
+  target compiled. The Play update was offered but remained queued at Pending
+  during this check; do not count internal.5 results as new-candidate acceptance.
+- Play pre-launch report has no results yet. Older-build Console notices include
+  DEX optimization (addressed by R8) and edge-to-edge/deprecated API findings
+  (still require review). Missing native debug symbols remain a diagnostic warning.
 
 Required acceptance on the candidate, installed from the internal Play track
 [ ] Record installed version/code and confirm its installer is Google Play.
@@ -51,9 +73,10 @@ Console work still requiring confirmation in the owner's account
   production task list starts with countries/regions and creating a release.
 - Account action: declare trader status by February 1, 2027. The account owner
   must confirm the declaration and public developer-profile details.
-- Complete the store listing, screenshots, 512x512 icon, 1024x500 feature graphic,
+- Review the store listing, screenshots, 512x512 icon, 1024x500 feature graphic,
   support contact, countries, category, target audience, content rating, app access
-  and all other App content items shown as Needs attention. Use honest age/content
+  and any App content items shown as Needs attention. These individual declarations
+  have not all been inspected in this pass. Use honest age/content
   answers for the product's intended audience; do not choose ages to bypass rules.
 - Ads: current candidate contains no advertising integration. Revisit if added.
 - Privacy URL: https://aurora.idlehandz.com/privacy/
