@@ -35,18 +35,23 @@ internal static class AndroidGoogleDriveAuthorization
                     throw new InvalidOperationException("Google Drive sign-in needs up-to-date Google Play services on this Android device.");
 
                 var token = timeout.Token;
-                // Explicit selection on first connection also allows switching after Disconnect.
-                // Later requests are pinned to the verified account, including silent renewal.
-                if (accountEmail is null)
+                // A saved binding can outlive the account on this device (for example after
+                // restoring Android app data). Interactive reconnect must let the user
+                // choose or add an account instead of silently retrying that stale binding.
+                // GoogleDriveNativeAuthorization still verifies the Drive account ID before
+                // accepting a token; silent renewal remains pinned to the saved account.
+                if (interactive)
                 {
-                    if (!interactive) throw new InvalidOperationException("Connect Google Drive in Cloud Saves first.");
-                    using var chooser = AccountManager.NewChooseAccountIntent(null, null, ["com.google"], null, null, null, null);
+                    using var preferredAccount = accountEmail is null ? null : new Account(accountEmail, "com.google");
+                    using var chooser = AccountManager.NewChooseAccountIntent(preferredAccount, null, ["com.google"], null, null, null, null);
                     using var selected = await ResolveAsync(activity,
                         code => activity.StartActivityForResult(chooser, code), token);
                     accountEmail = selected.GetStringExtra(AccountManager.KeyAccountName);
                     if (string.IsNullOrWhiteSpace(accountEmail))
                         throw new InvalidOperationException("Choose a Google account to connect Drive.");
                 }
+                else if (accountEmail is null)
+                    throw new InvalidOperationException("Connect Google Drive in Cloud Saves first.");
 
                 using var account = new Account(accountEmail, "com.google");
                 using var request = AuthorizationRequest.InvokeBuilder()
@@ -91,8 +96,8 @@ internal static class AndroidGoogleDriveAuthorization
         {
             // Log only the status, never the returned intent, account, or token.
             DebugLogService.Instance.Warn($"Google Drive Android authorization failed (code {ex.StatusCode}).");
-            if (ex.StatusCode == 16) // CommonStatusCodes.CANCELED
-                throw new OperationCanceledException("Google Drive sign-in was cancelled.", ex, ct);
+            // Play services also uses CANCELED (16) when no matching credential exists,
+            // before showing any UI. Only an actual cancelled activity/token is cancellation.
             throw new InvalidOperationException(
                 GoogleDriveErrorReporting.AndroidAuthorizationFailureMessage(ex.StatusCode, ex.Message));
         }

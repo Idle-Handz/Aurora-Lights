@@ -1,0 +1,172 @@
+Aurora: Reflections - Google Play public release handoff
+Prepared December 7, 2026
+
+Release boundary
+Keep PR #15 (feature_android-google-play) draft until acceptance is complete.
+Production remains inactive. Do not promote 218803888: extended runtime testing
+found a character-loading crash after its earlier Drive acceptance passed.
+Candidate 1.0.0 / 218803889 fixes that crash and was published to internal testing
+with owner approval on December 7. The Play-delivered phone regression passed.
+Public release is a separate owner action after the remaining gates below.
+
+Replacement candidate
+- Clean source: f10153724d08cf46c0c35f1ef99b5e87f05e63c8.
+- AAB SHA-256: f29da192a8ea0484f81657cbcc1ce01cbab78823d734c474f797bd1e1c857695.
+- Source ZIP SHA-256: b55926ad54ba1616fd5140745a2ec2c9192bcc05fa69c834cece47b30bea064f.
+- Files are in publish/google-play/1.0.0-218803889 in the main checkout:
+  signed AAB, bundletool APK set, exact corresponding source, dependency assets,
+  R8 mapping, checksums, provenance, validation report and runtime evidence.
+- Packaging passed: 12 native libraries, 84 generated APK signatures/16 KB ZIP
+  alignments, and all three SecureStorage JNI field checks in the actual DEX.
+  Target SDK 36, minimum SDK 24, ARM64. R8 metadata and mapping are embedded.
+- Build.razor no longer cycles randomized loading messages using a cancellation
+  timer. Concurrent progress callbacks could cancel an already-disposed token
+  source, terminating the app. The UI now displays the real loader status.
+- GitHub Android and both Windows builds passed on this source. Tests workflow
+  runs 47952518080 and 47952524696 passed all suites on the exact source.
+- The v1.0.0 GitHub draft stages exact corresponding source, provenance and
+  validation. Publish source and LGPL relinking instructions with the matching
+  public binary; expiring CI artifacts and an older source ZIP are insufficient.
+
+Runtime results for replacement 218803889
+- Samsung SM-S366V updated from 218803888 through Google Play without uninstalling
+  or clearing Aurora data. Installed version and com.android.vending installer
+  were verified. The Store offered the update after clearing only its cache.
+- The existing Drive account remained connected. The disposable round-trip
+  character opened with a loading spinner and no keyboard or missing-element
+  warning. Temporary HP 2 -> 3 saved to Drive and Load Drive Save restored 3.
+  Restoring 2, saving, closing and reopening from the cloud list restored baseline:
+  HP 19/44, temporary HP 2, exhaustion 1, Poisoned, 141 GP, slots 2/4 and 1/2,
+  and the custom attack reminder. Build-page navigation also passed.
+- The app process stayed alive throughout. Its captured log contains no fatal
+  exception, ObjectDisposedException or matching ANR. Original local character
+  and session-sidecar SHA-256 hashes remained unchanged. The pre-existing recovery
+  draft was preserved. This was existing-account Android acceptance; it did not
+  repeat fresh native consent or the previous Windows cross-save/offline tests.
+- Evidence is retained in this candidate's device-acceptance folder, including
+  publication/API status, installed-package details, UI captures and file hashes.
+- Installed bundletool APKs over the previous test build without clearing data
+  on an isolated Android 16/API 36 emulator with 16384-byte pages. This is x86_64
+  with ARM64 native translation, not a physical ARM64 16 KB device.
+- The previously crashing imported Human Fighter opened, closed, reopened, and
+  reopened again after emulator restart. The real loading status rendered and
+  the ObjectDisposedException did not recur.
+- PDF export saved successfully on the 6 GB emulator: three letter-size pages,
+  1,774,998 bytes; all pages rendered and were visually inspected.
+- Limitation: on the 3 GB emulator, Android killed the background WebView for
+  LOW_MEMORY while the PDF picker was open. That interrupted export and left an
+  empty file. Increasing emulator RAM allowed completion. This is distinct from
+  the fixed managed exception; low-memory resilience is not established.
+- Fresh online content setup remains blocked in this emulator: Chrome and the
+  app both reject the host's Avast HTTPS-inspection certificate. No TLS bypass,
+  certificate installation or antivirus changes were made. Existing content
+  checking on the physical phone succeeded. Recheck fresh online setup on a
+  clean network/device before production.
+
+Completed acceptance on Play-delivered 218803888
+These results establish the previous candidate's behavior, not automatic
+acceptance of its replacement. Evidence is retained in that candidate's
+device-acceptance and full-acceptance folders.
+- Samsung SM-S366V, Android 16/API 36, 4096-byte pages; installer verified as
+  com.android.vending. Original local character AND session sidecar hashes stayed
+  unchanged through upgrade and testing; existing recovery drafts were preserved.
+- Windows -> Android -> Windows Drive round trip passed on the disposable
+  character Aurora Drive Roundtrip 2026-10-08, including session-sidecar data.
+  A reversible temp-HP 2 -> 3 change saved on Windows loaded on Android; restoring
+  2 on Android loaded on Windows. HP 19/44, exhaustion 1, Poisoned, slots 2/4 and
+  1/2, 141 GP, custom resource/attack information and fixture notes remained.
+  No duplicate upload was created; other cloud characters were not modified.
+- Android offline save reported failure accurately and retained dirty edits.
+  Background/reopen retained them. Restoring Wi-Fi and mobile data allowed retry;
+  Drive reload restored temp HP 3. Baseline 2 was saved and reloaded afterward.
+  Both phone network settings were restored to their original enabled state.
+- Fresh Windows Google consent passed with an account that had not authorized
+  Aurora. Windows was then restored to its original account. The phone remains
+  on the original Android test account. Fresh native Android consent is pending
+  the owner's addition of the separate fresh account and interactive consent.
+- Phone PDF save, open in Drive PDF Viewer and native share chooser passed.
+  Four exported pages were rendered and inspected; nothing was shared externally.
+- Settings > Updates reports Play-managed updates and opens the Play listing;
+  it does not offer a GitHub app update. Installed content check completed.
+- The fresh 16 KB emulator started offline, created/saved/reopened a Dwarf across
+  process restart, imported a .dnd5e file through Android's picker, and imported
+  synthetic DDB JSON. Content database refresh completed. Opening the imported
+  Human Fighter exposed the timer race fixed by replacement 218803889.
+
+Play Console review
+- Internal release 11, 1.0.0 candidate - 218803889, is available to internal testers.
+  The read-only Play API independently confirms PUBLISHED and highest published
+  internal version 218803889. R8 mapping was accepted; only the missing native
+  debug-symbol warning remained. No production promotion was performed.
+- App content has 10 actioned declarations and no items under Need attention.
+- Target audience is 13-15, 16-17 and 18+. Console indicates ESRB Teen or higher.
+  Keep the owner's intended audience; do not change it to bypass requirements.
+- Sign in details already contains a Google Drive review account with username,
+  password and instructions for optional cloud saves. Credentials were not copied
+  into this handoff. The owner should keep that dedicated review account usable.
+- Default English listing is Live, last updated November 14. Its description
+  accurately describes manual Drive saves and imported content. Assets are present:
+  512x512 icon, 1024x500 feature graphic and four 1080x1920 phone screenshots.
+- Data safety declares optional collection of name, email/user IDs, photos,
+  files/docs and other user content; encryption in transit; no sharing; external
+  Google accounts; and the privacy controls URL. The Photos purpose was Analytics.
+  Correction prepared but NOT SAVED: App functionality checked, Analytics cleared;
+  collected/not shared, optional and non-ephemeral remain unchanged. Await owner
+  approval before submitting the declaration; recheck its preview afterward.
+- Pre-launch report still has no results; Console suggests a closed-track bundle
+  to generate a report. Internal publication alone has not produced one here.
+- Android vitals, user-perceived crashes/ANRs, November 9-December 7: No results.
+  With few testers this is limited evidence, not proof that the app is crash-free.
+- Production is inactive. Countries/regions and the production release/review
+  tasks remain. Account banner still requests a trader-status declaration.
+- Historical Console notices concern DEX optimization (R8 now enabled) and
+  edge-to-edge/deprecated API usage. Review findings for the final bundle.
+  Missing native debug symbols remain a diagnostic limitation; R8 mapping is
+  included and was accepted for the preceding internal release.
+
+Remaining gates / owner help
+1. Complete fresh native Android consent with the separate test account, then
+   restore the original phone account. The owner handles Google authentication.
+2. Complete fresh online content setup outside the emulator's certificate issue;
+   assess low-memory PDF/process-loss behavior on representative native hardware.
+3. Save the prepared Data safety correction after owner confirmation. Confirm
+   trader status/public developer details, production countries and final rating,
+   audience and review-account accuracy. Existing listing assets need not be
+   recreated merely to complete setup.
+4. Obtain/review a pre-launch report when available, inspect final PR checks and
+   address any blocking result. Keep this PR separate until release approval.
+5. Publish matching source materials with the final release, then separately
+   authorize production submission/promotion and review its rollout details.
+
+Build/publishing notes
+- The existing internal publisher is restricted to internal, never production.
+  Its main-only OIDC workflow must reach main separately before it can run.
+  It is not currently discoverable as a workflow on default main; do not assume
+  workflow_dispatch is available for this branch. Upload the validated local AAB
+  through Console when approved.
+- Play app-signing SHA-1 (different from the local upload key):
+  36:53:2A:29:C4:05:09:82:A6:CC:41:89:25:EC:37:CE:B2:DA:EB:B6.
+  It is registered for com.auroralights.app in the Aurora Cloud project.
+  OAuth audience is External / In production; no credential changes are needed.
+- Earlier R8 failure 218798067 remains rejected: SecureStorage enum fields were
+  stripped. Current packaging preserves them and checks the actual DEX constants.
+- Exact prior source cabb38db6 passed CI run 47803770456: core/presentation,
+  licensing, legacy compatibility/parity, release notes, browser and app layout.
+  Earlier focused checks: 70 character/load/save/pruning, 22 authorization,
+  25 publishing, 10 bundle-validator and 16 licensing tests passed. The timer
+  removal was validated through the signed build and live regression;
+  no duplicate unit tests were added for the removed timer.
+
+Policy and support links
+Homepage: https://aurora.idlehandz.com/reflections/
+Privacy: https://aurora.idlehandz.com/privacy/
+Privacy controls: https://aurora.idlehandz.com/privacy/#controls
+Terms: https://aurora.idlehandz.com/terms/
+Support: https://aurora.idlehandz.com/support/ ; idlehandzonline@gmail.com
+All four pages returned HTTP 200 during acceptance; app policy anchors exist.
+
+Official references
+https://support.google.com/googleplay/android-developer/answer/9859455
+https://support.google.com/googleplay/android-developer/answer/10787469
+https://developer.android.com/studio/publish/app-signing
+https://developer.android.com/guide/practices/page-sizes
