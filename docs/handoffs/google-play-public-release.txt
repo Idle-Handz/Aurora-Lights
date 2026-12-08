@@ -22,8 +22,9 @@ Replacement candidate
 - Build.razor no longer cycles randomized loading messages using a cancellation
   timer. Concurrent progress callbacks could cancel an already-disposed token
   source, terminating the app. The UI now displays the real loader status.
-- GitHub Android and both Windows builds passed on this source. Test workflows
-  were still running at preparation time; inspect final PR checks before merging.
+- GitHub Android and both Windows builds passed on this source. Exact-source
+  Tests run 47952518080 passed all suites. The parallel PR run was still running;
+  inspect the final PR checks before merging.
 - The v1.0.0 GitHub draft stages exact corresponding source, provenance and
   validation. Publish source and LGPL relinking instructions with the matching
   public binary; expiring CI artifacts and an older source ZIP are insufficient.
