@@ -5,8 +5,8 @@ Release boundary
 Keep PR #15 (feature_android-google-play) draft until acceptance is complete.
 Production remains inactive. Do not promote 218803888: extended runtime testing
 found a character-loading crash after its earlier Drive acceptance passed.
-Candidate 1.0.0 / 218803889 fixes that crash and is ready for internal delivery;
-upload/publication approval and a Play-delivered phone regression are pending.
+Candidate 1.0.0 / 218803889 fixes that crash and was published to internal testing
+with owner approval on December 7. The Play-delivered phone regression passed.
 Public release is a separate owner action after the remaining gates below.
 
 Replacement candidate
@@ -22,14 +22,29 @@ Replacement candidate
 - Build.razor no longer cycles randomized loading messages using a cancellation
   timer. Concurrent progress callbacks could cancel an already-disposed token
   source, terminating the app. The UI now displays the real loader status.
-- GitHub Android and both Windows builds passed on this source. Exact-source
-  Tests run 47952518080 passed all suites. The parallel PR run was still running;
-  inspect the final PR checks before merging.
+- GitHub Android and both Windows builds passed on this source. Tests workflow
+  runs 47952518080 and 47952524696 passed all suites on the exact source.
 - The v1.0.0 GitHub draft stages exact corresponding source, provenance and
   validation. Publish source and LGPL relinking instructions with the matching
   public binary; expiring CI artifacts and an older source ZIP are insufficient.
 
 Runtime results for replacement 218803889
+- Samsung SM-S366V updated from 218803888 through Google Play without uninstalling
+  or clearing Aurora data. Installed version and com.android.vending installer
+  were verified. The Store offered the update after clearing only its cache.
+- The existing Drive account remained connected. The disposable round-trip
+  character opened with a loading spinner and no keyboard or missing-element
+  warning. Temporary HP 2 -> 3 saved to Drive and Load Drive Save restored 3.
+  Restoring 2, saving, closing and reopening from the cloud list restored baseline:
+  HP 19/44, temporary HP 2, exhaustion 1, Poisoned, 141 GP, slots 2/4 and 1/2,
+  and the custom attack reminder. Build-page navigation also passed.
+- The app process stayed alive throughout. Its captured log contains no fatal
+  exception, ObjectDisposedException or matching ANR. Original local character
+  and session-sidecar SHA-256 hashes remained unchanged. The pre-existing recovery
+  draft was preserved. This was existing-account Android acceptance; it did not
+  repeat fresh native consent or the previous Windows cross-save/offline tests.
+- Evidence is retained in this candidate's device-acceptance folder, including
+  publication/API status, installed-package details, UI captures and file hashes.
 - Installed bundletool APKs over the previous test build without clearing data
   on an isolated Android 16/API 36 emulator with 16384-byte pages. This is x86_64
   with ARM64 native translation, not a physical ARM64 16 KB device.
@@ -79,6 +94,10 @@ device-acceptance and full-acceptance folders.
   Human Fighter exposed the timer race fixed by replacement 218803889.
 
 Play Console review
+- Internal release 11, 1.0.0 candidate - 218803889, is available to internal testers.
+  The read-only Play API independently confirms PUBLISHED and highest published
+  internal version 218803889. R8 mapping was accepted; only the missing native
+  debug-symbol warning remained. No production promotion was performed.
 - App content has 10 actioned declarations and no items under Need attention.
 - Target audience is 13-15, 16-17 and 18+. Console indicates ESRB Teen or higher.
   Keep the owner's intended audience; do not change it to bypass requirements.
@@ -106,20 +125,17 @@ Play Console review
   included and was accepted for the preceding internal release.
 
 Remaining gates / owner help
-1. Approve internal publication of 218803889, update the phone through Play, and
-   rerun opening/Drive save-load on that exact package. Do not sideload over the
-   Play-signed phone app or uninstall it to force installation.
-2. Complete fresh native Android consent with the separate test account, then
+1. Complete fresh native Android consent with the separate test account, then
    restore the original phone account. The owner handles Google authentication.
-3. Complete fresh online content setup outside the emulator's certificate issue;
+2. Complete fresh online content setup outside the emulator's certificate issue;
    assess low-memory PDF/process-loss behavior on representative native hardware.
-4. Save the prepared Data safety correction after owner confirmation. Confirm
+3. Save the prepared Data safety correction after owner confirmation. Confirm
    trader status/public developer details, production countries and final rating,
    audience and review-account accuracy. Existing listing assets need not be
    recreated merely to complete setup.
-5. Obtain/review a pre-launch report when available, inspect final PR checks and
+4. Obtain/review a pre-launch report when available, inspect final PR checks and
    address any blocking result. Keep this PR separate until release approval.
-6. Publish matching source materials with the final release, then separately
+5. Publish matching source materials with the final release, then separately
    authorize production submission/promotion and review its rollout details.
 
 Build/publishing notes
