@@ -13,19 +13,11 @@
 
 @if (Tabs.ActiveTab?.IsLoading == true)
 {
-    bool _isApplying = Characters.LoadingStatus?.Contains("applying", StringComparison.OrdinalIgnoreCase) == true;
     <div class="char-loading-state">
         <div class="char-loading-name">@(Tabs.ActiveTab.File.DisplayName ?? "Loading…")</div>
         <MudProgressLinear Value="@Characters.LoadingPercent" Color="Color.Primary" Class="char-loading-bar" />
         <div class="char-loading-status">
-            @if (_isApplying)
-            {
-                @CurrentSubStep
-            }
-            else
-            {
-                @(string.IsNullOrEmpty(Characters.LoadingStatus) ? "Starting…" : Characters.LoadingStatus)
-            }
+            @(string.IsNullOrEmpty(Characters.LoadingStatus) ? "Starting…" : Characters.LoadingStatus)
         </div>
     </div>
     return;
@@ -592,66 +584,6 @@ else if (_workflowSuggestion != null)
 </MudTabs>
 
 @code {
-    // ── Loading sub-step cycling ─────────────────────────────────────────────────
-
-    private static readonly string[] _applyingSubSteps =
-    [
-        "Parsing class features",
-        "Applying racial traits",
-        "Calculating ability scores",
-        "Resolving feat prerequisites",
-        "Processing equipment",
-        "Loading spellcasting",
-        "Computing proficiencies",
-        "Building skill list",
-        "Applying source restrictions",
-        "Finalizing character data",
-        "Reading level progressions",
-        "Applying background benefits",
-        "Resolving language proficiencies",
-        "Building attack list",
-        "Computing saving throws",
-        "Applying armor class calculations",
-        "Loading known spells",
-        "Resolving multiclass rules",
-        "Computing speed and senses",
-        "Applying condition immunities",
-    ];
-
-    private int _subStepIndex;
-    private string[] _shuffledSteps = [];
-    private CancellationTokenSource? _subStepCts;
-
-    private string CurrentSubStep => _shuffledSteps.Length > 0
-        ? _shuffledSteps[_subStepIndex]
-        : _applyingSubSteps[0];
-
-    private void StartSubStepCycling()
-    {
-        _shuffledSteps = _applyingSubSteps.OrderBy(_ => Random.Shared.Next()).ToArray();
-        _subStepIndex = 0;
-        _subStepCts = new CancellationTokenSource();
-        var token = _subStepCts.Token;
-        _ = Task.Run(async () =>
-        {
-            while (!token.IsCancellationRequested)
-            {
-                try { await Task.Delay(1500, token); }
-                catch (OperationCanceledException) { break; }
-                if (token.IsCancellationRequested || _disposed) break;
-                _subStepIndex = (_subStepIndex + 1) % _shuffledSteps.Length;
-                _ = InvokeAsync(() => { if (!_disposed) StateHasChanged(); });
-            }
-        }, CancellationToken.None);
-    }
-
-    private void StopSubStepCycling()
-    {
-        _subStepCts?.Cancel();
-        _subStepCts?.Dispose();
-        _subStepCts = null;
-    }
-
     // ── Shared state ─────────────────────────────────────────────────────────────
     private CharacterSnapshot?                               _snap;
     private IReadOnlyList<ClassProgressionSnapshot>?         _progressions;
@@ -711,11 +643,8 @@ else if (_workflowSuggestion != null)
     private void OnLoadingProgress()
     {
         if (_disposed) return;
-        bool isApplying = Characters.LoadingStatus?.Contains("applying", StringComparison.OrdinalIgnoreCase) == true;
-        if (isApplying && _subStepCts == null)
-            StartSubStepCycling();
-        else if (!isApplying)
-            StopSubStepCycling();
+        // Loading events can arrive concurrently from worker threads. Keep this
+        // callback read-only and schedule rendering on the component dispatcher.
         _ = InvokeAsync(() => { if (!_disposed) StateHasChanged(); });
     }
 
@@ -810,7 +739,6 @@ else if (_workflowSuggestion != null)
     public void Dispose()
     {
         _disposed = true;
-        StopSubStepCycling();
         Tabs.TabsChanged -= OnTabsChanged;
         Characters.LoadingProgressChanged -= OnLoadingProgress;
         if (_abilities != null)

@@ -20,6 +20,9 @@ public static class GoogleDriveErrorReporting
             return $"Google Drive is not configured for this Android build (code {statusCode}). "
                 + "Register its package name and signing certificate SHA-1 as an Android OAuth client in the same Google Cloud project as the desktop client. "
                 + "For Google Play installs, use the Play app-signing certificate, not the upload certificate.";
+        if (statusCode == 16)
+            return "Google sign-in did not complete (code 16). If no Google screen appeared, "
+                + "add or sign in to your Google account in Android Settings, then reconnect Google Drive.";
         return $"Google Drive authorization failed (code {statusCode}). Check your connection and reconnect.";
     }
 

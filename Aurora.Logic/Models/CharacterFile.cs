@@ -348,6 +348,7 @@ public class CharacterFile : ObservableObject
         this.EnsureNoExternalFileChanges();
         BuildDocument(character);
         updateDocument?.Invoke(this._document);
+        OmitUnusedWeaponProficiencies();
         CharacterFileIo.SaveXmlDocumentAtomic(this._filepath, this._document);
         this.RefreshKnownDiskStamp();
         return true;
@@ -364,6 +365,7 @@ public class CharacterFile : ObservableObject
     {
         BuildDocument(character);
         updateDocument?.Invoke(this._document);
+        OmitUnusedWeaponProficiencies();
         using var ms = new MemoryStream();
         using (XmlTextWriter w = new XmlTextWriter(ms, Encoding.UTF8))
         {
@@ -373,6 +375,19 @@ public class CharacterFile : ObservableObject
             this._document.Save((XmlWriter)w);
         }
         return ms.ToArray();
+    }
+
+    private void OmitUnusedWeaponProficiencies()
+    {
+        // Include client extension dependencies, but avoid copying the portrait/display payload.
+        var serialized = new System.Xml.Linq.XElement("character", this._document.DocumentElement.ChildNodes
+            .OfType<XmlElement>().Where(n => n.Name != "information" && n.Name != "display-properties" && n.Name != "sources")
+            .Select(n => System.Xml.Linq.XElement.Parse(n.OuterXml)));
+        if (!SavedWeaponProficiencyUsage.RemoveUnused(serialized, DataManager.Current.ElementsCollection)) return;
+        var build = new XmlDocument();
+        build.LoadXml(serialized.Element("build").ToString());
+        this._document.DocumentElement.ReplaceChild(this._document.ImportNode(build.DocumentElement, true),
+            this._document.DocumentElement["build"]);
     }
 
     private void BuildDocument(Character character)
@@ -819,16 +834,21 @@ public class CharacterFile : ObservableObject
         var afterNormalization = CharacterManager.Current.GetElements().Select(e => e.Id).ToArray();
         // Compare actual identities and occurrences. Extra grants must neither
         // trigger an error nor offset a missing character-used element.
-        var savedBuild = new System.Xml.Linq.XElement("build",
-            System.Xml.Linq.XElement.Parse(elementsNode.OuterXml),
-            buildNode["sum"] == null ? null : System.Xml.Linq.XElement.Parse(buildNode["sum"].OuterXml));
+        var savedBuild = System.Xml.Linq.XElement.Parse(buildNode.OuterXml);
         var missing = CharacterLoadValidation.FindMissing(savedBuild, afterNormalization, beforeNormalization, afterNormalization);
+        var unrestrictedMissing = CharacterLoadValidation.SplitRestricted(missing,
+            BuildSourceRestrictionSnapshot.CaptureCurrent(),
+            id => DataManager.Current.ElementsCollection.FirstOrDefault(e => e.Id.Equals(id, StringComparison.Ordinal))).Lost;
+        var unusedWeaponProficiencies = SavedWeaponProficiencyUsage.FindUnused(savedBuild, unrestrictedMissing,
+            DataManager.Current.ElementsCollection);
+        missing = missing.Where(e => !unusedWeaponProficiencies.Contains(e.Id)).ToArray();
         for (int attempt = 0; missing.Count > 0 && attempt < 10; attempt++)
         {
             await Task.Delay(250);
             await ReplayDeferredChildElements();
             missing = CharacterLoadValidation.FindMissing(savedBuild,
-                CharacterManager.Current.GetElements().Select(e => e.Id), beforeNormalization, afterNormalization);
+                CharacterManager.Current.GetElements().Select(e => e.Id), beforeNormalization, afterNormalization)
+                .Where(e => !unusedWeaponProficiencies.Contains(e.Id)).ToArray();
         }
         _deferredChildElements.Clear();
         _deferredSelectionOwners.Clear();
@@ -844,7 +864,8 @@ public class CharacterFile : ObservableObject
             .Select(n => (string)n.Attribute("id")).Where(id =>
                 !string.IsNullOrWhiteSpace(id) && ElementIdAliases.Resolve(DataManager.Current.ElementsCollection, id) == null);
         _unresolvedBuild = new UnresolvedCharacterBuild(preservedBuild,
-            missing.Select(e => e.Id).Concat(unavailableItems), CharacterManager.Current.GetElements().Select(e => e.Id));
+            missing.Select(e => e.Id).Concat(unusedWeaponProficiencies).Concat(unavailableItems),
+            CharacterManager.Current.GetElements().Select(e => e.Id));
         if (missing.Count > 0)
         {
             string details = CharacterLoadDiagnostics.Describe(missing, DataManager.Current.ElementsCollection);

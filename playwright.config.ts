@@ -18,7 +18,9 @@ export default defineConfig({
     screenshot: 'only-on-failure'
   },
   webServer: {
-    command: `dotnet run --project Aurora.Web/Aurora.Web.csproj --no-restore --urls ${baseURL}`,
+    // Browser automation does not run dotnet watch. New SDK browser-tool assets
+    // otherwise request a hot-reload endpoint older target runtimes do not serve.
+    command: `dotnet run --project Aurora.Web/Aurora.Web.csproj --no-restore -p:EnableHotReloadInRuntimeConfigDevFile=false --urls ${baseURL}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

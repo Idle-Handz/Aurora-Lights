@@ -87,6 +87,16 @@ public sealed class GoogleDriveErrorReportingTests
     }
 
     [Fact]
+    public void MissingAndroidCredential_DoesNotBlameUserCancellationOrExposeProviderPayload()
+    {
+        string result = GoogleDriveErrorReporting.AndroidAuthorizationFailureMessage(16,
+            "16: [28433] Cannot find a matching credential. private@example.com private-token");
+
+        result.Should().Contain("did not complete (code 16)").And.Contain("Android Settings")
+            .And.NotContain("cancelled").And.NotContain("private");
+    }
+
+    [Fact]
     public void OtherAndroidInternalErrors_AreNotMisdiagnosedAsMissingRegistration()
     {
         GoogleDriveErrorReporting.AndroidAuthorizationFailureMessage(8, "private provider payload")
