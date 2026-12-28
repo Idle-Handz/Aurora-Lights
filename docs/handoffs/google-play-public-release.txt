@@ -1,5 +1,6 @@
 Aurora: Reflections - Google Play public release handoff
 Prepared December 7, 2026
+Console status refreshed December 27, 2026
 
 Release boundary
 Keep PR #15 (feature_android-google-play) draft until acceptance is complete.
@@ -109,16 +110,28 @@ Play Console review
   512x512 icon, 1024x500 feature graphic and four 1080x1920 phone screenshots.
 - Data safety declares optional collection of name, email/user IDs, photos,
   files/docs and other user content; encryption in transit; no sharing; external
-  Google accounts; and the privacy controls URL. The Photos purpose was Analytics.
-  Correction prepared but NOT SAVED: App functionality checked, Analytics cleared;
-  collected/not shared, optional and non-ephemeral remain unchanged. Await owner
-  approval before submitting the declaration; recheck its preview afterward.
-- Pre-launch report still has no results; Console suggests a closed-track bundle
-  to generate a report. Internal publication alone has not produced one here.
+  Google accounts; and the privacy controls URL. On December 27 the Photos purpose
+  was corrected from Analytics to App functionality and SAVED. The expanded preview
+  confirmed Photos: Optional / App functionality; collected/not shared and
+  non-ephemeral remain unchanged. Publishing overview contains exactly one pending
+  change, Data safety. Automatic approval review blocked submission because it
+  requires explicit owner authorization to send the declaration to Google.
+- Pre-launch report still has no results as of December 27; Console shows
+  "Upload artifacts to generate pre-launch reports" and recommends a closed-track
+  bundle. Settings expose test credentials, deep links, languages and Robo scripts,
+  with no report-generation toggle visible. No test configuration was changed.
+  Closed alpha is still serving 216208614 (1.0.0-internal.5), dated November 14;
+  internal testing serves 218803889, dated December 8 in Console. Promote the
+  validated candidate to closed testing only with release authorization, then
+  check for a generated report. Report generation is not guaranteed by promotion.
 - Android vitals, user-perceived crashes/ANRs, November 9-December 7: No results.
   With few testers this is limited evidence, not proof that the app is crash-free.
-- Production is inactive. Countries/regions and the production release/review
-  tasks remain. Account banner still requests a trader-status declaration.
+- Production remains inactive on December 27, with 0 of 5 release tasks complete:
+  countries/regions, create release, preview/confirm, review submission, publication.
+  Account banner requests a trader-status declaration by February 1, 2027. Its
+  questionnaire requires trader/non-trader selection and review of public details;
+  it was inspected and cancelled without changing the account. The owner must
+  confirm this legal/business declaration and the intended launch countries.
 - Historical Console notices concern DEX optimization (R8 now enabled) and
   edge-to-edge/deprecated API usage. Review findings for the final bundle.
   Missing native debug symbols remain a diagnostic limitation; R8 mapping is
@@ -129,7 +142,8 @@ Remaining gates / owner help
    restore the original phone account. The owner handles Google authentication.
 2. Complete fresh online content setup outside the emulator's certificate issue;
    assess low-memory PDF/process-loss behavior on representative native hardware.
-3. Save the prepared Data safety correction after owner confirmation. Confirm
+3. Obtain explicit approval and submit the saved Data safety correction for review.
+   On December 27 this was the only pending Publishing overview change. Confirm
    trader status/public developer details, production countries and final rating,
    audience and review-account accuracy. Existing listing assets need not be
    recreated merely to complete setup.
