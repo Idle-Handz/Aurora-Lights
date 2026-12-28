@@ -3,7 +3,8 @@ Prepared December 7, 2026
 Console status refreshed December 27, 2026
 
 Release boundary
-Keep PR #15 (feature_android-google-play) draft until acceptance is complete.
+PR #15 (feature_android-google-play) is open for review. The remaining device
+and Console checks below apply to the public release.
 Production remains inactive. Do not promote 218803888: extended runtime testing
 found a character-loading crash after its earlier Drive acceptance passed.
 Candidate 1.0.0 / 218803889 fixes that crash and was published to internal testing
@@ -109,21 +110,19 @@ Play Console review
   accurately describes manual Drive saves and imported content. Assets are present:
   512x512 icon, 1024x500 feature graphic and four 1080x1920 phone screenshots.
 - Data safety declares optional collection of name, email/user IDs, photos,
-  files/docs and other user content; encryption in transit; no sharing; external
-  Google accounts; and the privacy controls URL. On December 27 the Photos purpose
-  was corrected from Analytics to App functionality and SAVED. The expanded preview
-  confirmed Photos: Optional / App functionality; collected/not shared and
-  non-ephemeral remain unchanged. Publishing overview contains exactly one pending
-  change, Data safety. Automatic approval review blocked submission because it
-  requires explicit owner authorization to send the declaration to Google.
-- Pre-launch report still has no results as of December 27; Console shows
-  "Upload artifacts to generate pre-launch reports" and recommends a closed-track
-  bundle. Settings expose test credentials, deep links, languages and Robo scripts,
-  with no report-generation toggle visible. No test configuration was changed.
-  Closed alpha is still serving 216208614 (1.0.0-internal.5), dated November 14;
-  internal testing serves 218803889, dated December 8 in Console. Promote the
-  validated candidate to closed testing only with release authorization, then
-  check for a generated report. Report generation is not guaranteed by promotion.
+  files/docs and other user content. It lists encryption in transit, no sharing,
+  external Google accounts and the privacy controls URL. The corrected Photos
+  purpose is App functionality. We verified the preview and submitted the
+  correction. Publishing overview shows Data safety in review.
+- Closed testing - Alpha release 2 uses the same 218803889 bundle and notes as
+  internal release 11. The full rollout is saved and passed quick checks. Play
+  showed no device support changes and one warning about native debug symbols.
+  Alpha still serves 216208614 until the new release clears review and rolls out.
+  Submitting during the active Data safety review would restart that review.
+  After it finishes, verify Alpha is the only pending change and submit it from
+  Publishing overview. Confirm availability to testers after Google approval.
+- The pre-launch report still shows no results after staging Alpha. Recheck
+  after submission. Promoting an existing bundle may not generate a new report.
 - Android vitals, user-perceived crashes/ANRs, November 9-December 7: No results.
   With few testers this is limited evidence, not proof that the app is crash-free.
 - Production remains inactive on December 27, with 0 of 5 release tasks complete:
@@ -142,11 +141,10 @@ Remaining gates / owner help
    restore the original phone account. The owner handles Google authentication.
 2. Complete fresh online content setup outside the emulator's certificate issue;
    assess low-memory PDF/process-loss behavior on representative native hardware.
-3. Obtain explicit approval and submit the saved Data safety correction for review.
-   On December 27 this was the only pending Publishing overview change. Confirm
-   trader status/public developer details, production countries and final rating,
-   audience and review-account accuracy. Existing listing assets need not be
-   recreated merely to complete setup.
+3. Verify the Data safety review result and the Alpha rollout. Confirm the
+   account's trader status, public developer details, production countries,
+   rating, audience and reviewer access. If declaring as a trader, also confirm
+   the app's status in App content and provide the terms link below.
 4. Obtain/review a pre-launch report when available, inspect final PR checks and
    address any blocking result. Keep this PR separate until release approval.
 5. Publish matching source materials with the final release, then separately
@@ -180,6 +178,7 @@ Support: https://aurora.idlehandz.com/support/ ; idlehandzonline@gmail.com
 All four pages returned HTTP 200 during acceptance; app policy anchors exist.
 
 Official references
+https://support.google.com/googleplay/android-developer/answer/17594752
 https://support.google.com/googleplay/android-developer/answer/9859455
 https://support.google.com/googleplay/android-developer/answer/10787469
 https://developer.android.com/studio/publish/app-signing
